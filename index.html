@@ -81,7 +81,7 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
 .animal svg{display:block;width:100%}
 .animal::after{content:'';position:absolute;left:20%;right:20%;bottom:5px;height:9%;border-radius:50%;background:rgba(0,0,0,.28);z-index:-1}
 .animal.sprite .sp{animation:none}
-.animal.sprite.attack .sp{animation:swipe .45s ease-in-out infinite}
+.animal.sprite{width:42%;max-width:200px;padding:0}
 .spr{width:100%;background-repeat:no-repeat}
 @keyframes bob{to{transform:translateY(-5px)}}
 @keyframes swipe{40%{transform:rotate(-14deg) translateY(-10px)}}
@@ -319,43 +319,60 @@ function pop(t,x,y,c=''){const p=document.createElement('div');p.className='pop 
 function vib(){try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
 
 // ---- Tiere ----
-// Sprite-Animationen: ein Bildstreifen pro Tier in img/, die Bilder blicken nach links.
-// Pro Zustand: welche Bilder (0 = erstes) in welchem Tempo laufen.
+// Sprite-Animationen: ein Bildstreifen pro Tier in img/ (Bilder ab 0 gezählt, alle auf gleicher Bodenlinie).
+// face: Blickrichtung im Bild (-1 = links, 1 = rechts). Abläufe:
+// walk = zum Baum traben, rise = aufrichten, shake = am Baum rütteln, down = zurück auf alle viere,
+// drop = schnell runter, wenn das Tier im Stehen verscheucht wird, run = Galopp auf der Flucht.
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const SPRITE={
-  dog:{src:'img/hund-lauf.webp',n:16,ratio:'231/189',
-    enter:{f:[0,1,2,3,4,5,6,7],fps:14},       // Galopp zum Baum
-    attack:{f:[0,15],fps:5},                  // am Baum: Schwanzwedeln
-    leave:{f:[8,9,10,11,12,13,14,15],fps:11}, // gemütlich davontraben
-    flee:{f:[0,1,2,3,4,5,6,7],fps:24}}        // verscheucht: schneller Galopp
+  dog:{src:'img/hund.webp',n:43,ratio:'176/197',face:-1,wfps:10,
+    walk:range(7,14),run:range(1,6),rise:range(15,26),shake:[27,28,29,30,29,28],down:range(31,41),drop:[31,33,35,37,39]},
+  cat:{src:'img/katze.webp',n:38,ratio:'174/196',face:1,wfps:9,
+    walk:range(7,11),run:range(1,6),rise:range(14,23),shake:[23,24,25,26,25,24],down:range(27,33),drop:[27,29,31]}
 };
+const SHAKE_T=.8; // so lange rüttelt das Tier, bevor die Kugeln fallen
 for(const k in SPRITE)new Image().src=SPRITE[k].src; // vorladen
 const sprPos=(k,f)=>(f/(SPRITE[k].n-1)*100)+'%';
 const sprHTML=(k,f=0)=>`<div class="spr" style="background-image:url(${SPRITE[k].src});background-size:${SPRITE[k].n*100}% 100%;aspect-ratio:${SPRITE[k].ratio};background-position-x:${sprPos(k,f)}"></div>`;
+const segDur=g=>g.f.length/g.fps;
+// Ablauf setzen: Abschnitte {f:[Bilder],fps,loop}; einmalige Abschnitte laufen nacheinander, der letzte bleibt stehen oder wiederholt sich
+function play(a,...segs){a.q=segs;a.qi=0;a.ft=0}
 function animA(a,dt){
-  const sp=SPRITE[a.kind];if(!sp)return;
-  const m=sp[a.st];a.ft=(a.ft||0)+dt;const f=m.f[Math.floor(a.ft*m.fps)%m.f.length];
+  if(!a.q)return;let g=a.q[a.qi];a.ft+=dt;let i=Math.floor(a.ft*g.fps);
+  while(!g.loop&&i>=g.f.length&&a.qi<a.q.length-1){a.ft-=segDur(g);a.qi++;g=a.q[a.qi];i=Math.floor(a.ft*g.fps)}
+  const f=g.loop?g.f[i%g.f.length]:g.f[Math.min(i,g.f.length-1)];
   if(f!==a.f){a.f=f;a.spr.style.backgroundPositionX=sprPos(a.kind,f)}
 }
+const active=a=>a.st==='enter'||a.st==='attack'||a.st==='down';
+function flee(a){
+  const sp=SPRITE[a.kind],up=a.st==='attack'||a.st==='down',dr={f:sp.drop,fps:30};
+  a.st='flee';a.dir=a.x<.5?-1:1;a.hold=up?segDur(dr):0;
+  play(a,...(up?[dr]:[]),{f:sp.run,fps:20,loop:1});
+}
 function spawn(){
-  const kind=S.kind=Math.random()<.25?S.kind:(S.kind==='cat'?'dog':'cat'),side=Math.random()<.5?-1:1,spr=!!SPRITE[kind];
-  const el=document.createElement('div');el.className='animal'+(spr?' sprite':'');el.innerHTML=`<div class="fl"><div class="sp">${spr?sprHTML(kind):ART[kind]}</div></div>`;
-  const a={kind,el,x:side<0?-.2:1.2,dir:-side,st:'enter',tx:side<0?.3:.7,tt:0,face:spr?-1:1,spr:el.querySelector('.spr')};
+  const kind=S.kind=Math.random()<.25?S.kind:(S.kind==='cat'?'dog':'cat'),side=Math.random()<.5?-1:1,sp=SPRITE[kind];
+  const el=document.createElement('div');el.className='animal sprite';el.innerHTML=`<div class="fl"><div class="sp">${sprHTML(kind,sp.walk[0])}</div></div>`;
+  const a={kind,el,x:side<0?-.2:1.2,dir:-side,st:'enter',tx:side<0?.3:.7,tt:0,face:sp.face,spr:el.querySelector('.spr')};
+  play(a,{f:sp.walk,fps:sp.wfps,loop:1});
   el._a=a;stage.appendChild(el);S.animals.push(a);placeA(a);
 }
 function placeA(a){a.el.style.left=(a.x*100)+'%';a.el.firstChild.style.transform=`scaleX(${a.dir*a.face})`}
 function updateAnimals(dt){
   for(const a of S.animals){
-    if(a.st==='enter'){a.x+=a.dir*.2*dt;if(a.dir>0?a.x>=a.tx:a.x<=a.tx){a.x=a.tx;a.st='attack';a.tt=1.1;a.el.classList.add('attack');sfx(a.kind)}}
-    else if(a.st==='attack'){a.tt-=dt;if(a.tt<=0){knock(a);a.st='leave';a.dir=-a.dir;a.el.classList.remove('attack')}}
+    const sp=SPRITE[a.kind];
+    if(a.st==='enter'){a.x+=a.dir*.2*dt;if(a.dir>0?a.x>=a.tx:a.x<=a.tx){a.x=a.tx;a.st='attack';const r={f:sp.rise,fps:18};play(a,r,{f:sp.shake,fps:10,loop:1});a.tt=segDur(r)+SHAKE_T;sfx(a.kind)}}
+    else if(a.st==='attack'){a.tt-=dt;if(a.tt<=0){knock(a);a.st='down';const d={f:sp.down,fps:18};play(a,d);a.tt=segDur(d)}}
+    else if(a.st==='down'){a.tt-=dt;if(a.tt<=0){a.st='leave';a.dir=-a.dir;play(a,{f:sp.walk,fps:sp.wfps*1.4,loop:1})}}
+    else if(a.hold>0)a.hold-=dt; // verscheucht: erst runter auf alle viere, dann losrennen
     else{a.x+=a.dir*(a.st==='flee'?.9:.3)*dt;if(a.x<-.35||a.x>1.35)a.gone=1}
     animA(a,dt);placeA(a);
   }
   S.animals=S.animals.filter(a=>{if(a.gone)a.el.remove();return!a.gone});
-  tw.classList.toggle('shake',S.animals.some(a=>a.st==='attack'));
+  tw.classList.toggle('shake',S.animals.some(a=>a.st==='attack'&&a.qi===1)); // Baum wackelt, solange gerüttelt wird
 }
 function shoo(a){
-  if(S.state!=='play'||(a.st!=='enter'&&a.st!=='attack'))return;
-  a.st='flee';a.dir=a.x<.5?-1:1;a.el.classList.remove('attack');a.el.classList.add('flee');S.score+=15;S.shoo++;sfx(a.kind);
+  if(S.state!=='play'||!active(a))return;
+  flee(a);S.score+=15;S.shoo++;sfx(a.kind);
   const r=a.el.getBoundingClientRect(),sr=stage.getBoundingClientRect();pop('Husch! +15',r.left+r.width/2-sr.left,r.top-sr.top);
 }
 function knock(a){
@@ -453,7 +470,7 @@ function loop(ts){
   if(S.state==='play'){
     S.t-=dt;S.e+=dt;
     S.spawnIn-=dt;
-    if(S.spawnIn<=0){if(S.animals.filter(a=>a.st==='enter'||a.st==='attack').length<2)spawn();S.spawnIn=rnd(5.5,8.5)*(1-.4*S.e/TIME)}
+    if(S.spawnIn<=0){if(S.animals.filter(active).length<2)spawn();S.spawnIn=rnd(5.5,8.5)*(1-.4*S.e/TIME)}
     hint();
     const r=ready();plug.classList.toggle('ready',r);sock.classList.toggle('ready',r);
     if(S.t<=0){S.t=0;lose()}
@@ -461,7 +478,7 @@ function loop(ts){
   updateAnimals(dt);hud();
   if(run)requestAnimationFrame(loop);
 }
-function fleeAll(){for(const a of S.animals)if(a.st==='enter'||a.st==='attack'){a.st='flee';a.dir=a.x<.5?-1:1;a.el.classList.remove('attack')}}
+function fleeAll(){for(const a of S.animals)if(active(a))flee(a)}
 function win(){
   S.state='won';cancelPointers();fleeAll();
   const left=Math.ceil(S.t),id=S.id;S.score+=100+left*3;
@@ -508,7 +525,7 @@ $('#toIntro').addEventListener('click',()=>{musicStop(.3);show('intro');$('#intr
 const it=tree.cloneNode(true);it.removeAttribute('id');it.querySelector('radialGradient').id='hg2';it.querySelector('.halo').setAttribute('fill','url(#hg2)');it.classList.add('lit');
 renderTree(it,{balls:SLOTS.map((_,i)=>COLORS[i%COLORS.length]),tinsel:[1,1,1],lights:[1,1]});
 $('#hero').insertBefore(it,$('#pCat'));
-$('#pCat').innerHTML=ART.cat;$('#pDog').innerHTML=sprHTML('dog',0);
+$('#pCat').innerHTML=sprHTML('cat',0);$('#pDog').innerHTML=sprHTML('dog',0);
 $('#how').innerHTML=[
   [`<svg viewBox="-24 -30 48 54">${ICON.ball}</svg>`,'<b>Ziehen:</b> Kugeln, Lametta und Lichterketten aus den Kartons an den Baum.'],
   [ART.cat,'<b>Antippen:</b> Katze und Hund verscheuchen, bevor sie Kugeln abräumen.'],
