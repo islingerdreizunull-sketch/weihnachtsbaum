@@ -209,8 +209,8 @@ function audioInit(){ // nur aus einem Klick aufrufen: Handys erlauben Ton erst 
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   AC=new C();
   const s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0);
-  for(const f of new Set(Object.values(SFX).flat()))
-    fetch('sounds/'+f+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{BUF[f]=d}).catch(()=>{});
+  const load=(f,n)=>fetch('sounds/'+f+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(d=>{BUF[f]=d}).catch(()=>{if(n)setTimeout(()=>load(f,n-1),1500)});
+  for(const f of new Set(Object.values(SFX).flat()))load(f,2); // bei Netz-Wacklern bis zu 2x neu versuchen
 }
 function sfx(k,delay=0){
   if(muted||!AC)return;
@@ -225,9 +225,29 @@ function renderSnd(){
   sndBtn.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${muted?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>'}</svg>`;
   sndBtn.setAttribute('aria-pressed',String(!muted));sndBtn.title=muted?'Ton aus':'Ton an';
 }
-function toggleSnd(){muted=!muted;try{localStorage.setItem('twd-mute',muted?'1':'0')}catch(e){}audioInit();renderSnd()}
+function toggleSnd(){muted=!muted;try{localStorage.setItem('twd-mute',muted?'1':'0')}catch(e){}audioInit();renderSnd();musicLevel()}
 sndBtn.addEventListener('click',e=>{if(e.detail===0)toggleSnd()}); // Tastatur
 renderSnd();
+
+// ---- Hintergrundmusik: läuft genau die 90 Spielsekunden ----
+const MVOL=.4; // Lautstärke der Musik unter den Effekten
+const music=new Audio('sounds/musik.mp3');music.preload='auto';
+let mGain=null,mStopT=0;
+function musicLevel(){if(mGain&&AC){const t=AC.currentTime;mGain.gain.cancelScheduledValues(t);mGain.gain.setValueAtTime(muted?0:MVOL,t)}else music.muted=muted}
+function musicPlay(){ // nur aus einem Klick aufrufen
+  if(AC&&!mGain){try{const src=AC.createMediaElementSource(music);mGain=AC.createGain();src.connect(mGain);mGain.connect(AC.destination)}catch(e){}}
+  if(!mGain)music.volume=MVOL;
+  clearTimeout(mStopT);musicLevel();music.currentTime=0;music.play().catch(()=>{});
+}
+function musicStop(fade=.8){
+  clearTimeout(mStopT);
+  if(mGain&&AC){const t=AC.currentTime;mGain.gain.cancelScheduledValues(t);mGain.gain.setValueAtTime(mGain.gain.value,t);mGain.gain.linearRampToValueAtTime(0,t+fade)}
+  mStopT=setTimeout(()=>music.pause(),fade*1000+60);
+}
+document.addEventListener('visibilitychange',()=>{ // Spiel pausiert im Hintergrund, Musik auch
+  if(document.hidden){if(!music.paused){music.pause();music._back=1}}
+  else{if(AC&&AC.state==='suspended')AC.resume();if(music._back){music._back=0;if(S&&S.state==='play')music.play().catch(()=>{})}}
+});
 
 // ---- Grafiken (Platzhalter: hier später eigene Illustrationen einsetzen) ----
 const ballIn=c=>`<path d="M0 -27v6" stroke="#d9b14a" stroke-width="2"/><rect x="-5" y="-22" width="10" height="7" rx="2" fill="#d9b14a"/><circle r="17" fill="${c}"/><path d="M-16 3a17 6 0 0 0 32 0" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="2"/><ellipse cx="-6" cy="-7" rx="5" ry="3.5" fill="#fff" opacity=".6"/>`;
@@ -428,12 +448,12 @@ function win(){
   const left=Math.ceil(S.t),id=S.id;S.score+=100+left*3;
   plug.classList.remove('ready');sock.classList.remove('ready');timeEl.parentNode.classList.remove('warn');
   tree.classList.add('lit');stage.classList.add('night');hintEl.textContent='';
-  sfx('chor',.3); // Himmelschor, kurz nach dem Funken
+  musicStop(.5);sfx('chor',.3); // Musik aus, Himmelschor kurz nach dem Funken
   pop('Es leuchtet!',W/2,H*.3,'big');
   setTimeout(()=>{if(S.id===id)end(true,left)},3200);
 }
 function lose(){
-  S.state='lost';cancelPointers();const id=S.id;
+  S.state='lost';cancelPointers();musicStop(1.5);const id=S.id;
   plug.classList.remove('ready');sock.classList.remove('ready');timeEl.parentNode.classList.remove('warn');hintEl.textContent='';
   pop('Zeit um!',W/2,H*.35,'big');
   setTimeout(()=>{if(S.id===id)end(false,0)},1300);
@@ -457,13 +477,13 @@ function start(){
   S={id:Math.random(),t:TIME,e:0,score:0,balls:Array(8).fill(null),tinsel:[0,0,0],lights:[0,0],shards:[],animals:[],spawnIn:6,kind:Math.random()<.5?'cat':'dog',shoo:0,swept:0,broken:0,plugged:false,state:'play',hint:'',ls:-1,lsc:-1};
   tree.classList.remove('lit');stage.classList.remove('night');tw.classList.remove('shake');
   renderTree(tree,S);renderHints(null);renderBoxes();measure();hint();hud();
-  pop('Los!',W/2,H*.35,'big');
+  pop('Los!',W/2,H*.35,'big');musicPlay();
   if(!run){run=true;last=0;requestAnimationFrame(loop)}
 }
 addEventListener('resize',()=>{if($('#game').classList.contains('on'))measure()});
 $('#go').addEventListener('click',start);
 $('#again').addEventListener('click',start);
-$('#toIntro').addEventListener('click',()=>{show('intro');$('#intro').scrollTop=0});
+$('#toIntro').addEventListener('click',()=>{musicStop(.3);show('intro');$('#intro').scrollTop=0});
 
 // ---- Intro ----
 const it=tree.cloneNode(true);it.removeAttribute('id');it.querySelector('radialGradient').id='hg2';it.querySelector('.halo').setAttribute('fill','url(#hg2)');it.classList.add('lit');
