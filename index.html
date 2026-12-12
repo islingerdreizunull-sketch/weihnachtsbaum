@@ -85,7 +85,10 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
 .fall{position:absolute;z-index:7;pointer-events:none}
 .ghost{position:absolute;z-index:8;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 8px 6px rgba(0,0,0,.35))}
 
-.hud{position:absolute;top:0;left:0;right:0;z-index:10;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none}
+.hud{position:absolute;top:0;left:0;right:0;z-index:10;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none}
+.snd{pointer-events:auto;width:44px;height:44px;border:0;border-radius:14px;background:rgba(40,4,10,.5);color:var(--cream);display:grid;place-items:center;padding:0}
+.snd:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.snd svg{width:22px;height:22px}
 .pill{background:rgba(40,4,10,.5);border-radius:14px;padding:4px 12px 6px;font:400 24px/1.1 var(--head);text-align:center;min-width:68px}
 .pill small{display:block;font:700 11px/1.3 var(--body);opacity:.75}
 .pill.warn{color:#ffd34d;animation:pulse .5s ease-in-out infinite alternate}
@@ -161,6 +164,7 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
       <div class="pill"><small>Zeit</small><span id="time">1:30</span></div>
       <div class="hint" id="hint"></div>
       <div class="pill"><small>Punkte</small><span id="score">0</span></div>
+      <button class="snd" id="snd" aria-label="Ton an oder aus"></button>
     </div>
     <div class="boxes" id="boxes"></div>
     <div class="broom" id="broom"></div>
@@ -186,6 +190,42 @@ const LIGHTS=['M118 95Q150 114 182 95Q150 140 92 170Q150 200 208 168','M226 236Q
 const COLORS=['#d62839','#f4c24f','#e9eef3','#2f6fd6'];
 const BULBS=['#ff4d4d','#ffd34d','#4da3ff','#5ee07a','#ff8ad8'];
 const rnd=(a,b)=>a+Math.random()*(b-a);
+
+// ---- Sounds (Dateien im Ordner sounds/; pro Ereignis wird zufällig einer aus der Liste gespielt) ----
+const SFX={
+  cat:['katze-1','katze-2','katze-3','katze-4','katze-5','katze-6','katze-7','katze-8','katze-9'],
+  dog:['hund-1','hund-2','hund-3','hund-4','hund-5','hund-6','hund-doppel'],
+  klirr:['klirr'],
+  funken:['funken']
+};
+const VOL={cat:.8,dog:.8,klirr:.9,funken:.9};
+const BUF={},lastF={};
+let AC=null,muted=false;
+try{muted=localStorage.getItem('twd-mute')==='1'}catch(e){}
+function audioInit(){ // nur aus einem Klick aufrufen: Handys erlauben Ton erst nach einer Berührung
+  if(AC){if(AC.state==='suspended')AC.resume();return}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  AC=new C();
+  const s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0);
+  for(const f of new Set(Object.values(SFX).flat()))
+    fetch('sounds/'+f+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{BUF[f]=d}).catch(()=>{});
+}
+function sfx(k){
+  if(muted||!AC)return;
+  const L=SFX[k];let f=L[Math.floor(Math.random()*L.length)];
+  if(L.length>1&&f===lastF[k])f=L[(L.indexOf(f)+1)%L.length];
+  lastF[k]=f;const b=BUF[f];if(!b)return;
+  const s=AC.createBufferSource(),g=AC.createGain();
+  s.buffer=b;s.playbackRate.value=rnd(.94,1.06);g.gain.value=VOL[k];s.connect(g);g.connect(AC.destination);s.start();
+}
+const sndBtn=$('#snd');
+function renderSnd(){
+  sndBtn.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${muted?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>'}</svg>`;
+  sndBtn.setAttribute('aria-pressed',String(!muted));sndBtn.title=muted?'Ton aus':'Ton an';
+}
+function toggleSnd(){muted=!muted;try{localStorage.setItem('twd-mute',muted?'1':'0')}catch(e){}audioInit();renderSnd()}
+sndBtn.addEventListener('click',e=>{if(e.detail===0)toggleSnd()}); // Tastatur
+renderSnd();
 
 // ---- Grafiken (Platzhalter: hier später eigene Illustrationen einsetzen) ----
 const ballIn=c=>`<path d="M0 -27v6" stroke="#d9b14a" stroke-width="2"/><rect x="-5" y="-22" width="10" height="7" rx="2" fill="#d9b14a"/><circle r="17" fill="${c}"/><path d="M-16 3a17 6 0 0 0 32 0" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="2"/><ellipse cx="-6" cy="-7" rx="5" ry="3.5" fill="#fff" opacity=".6"/>`;
@@ -264,7 +304,7 @@ function spawn(){
 function placeA(a){a.el.style.left=(a.x*100)+'%';a.el.firstChild.style.transform=`scaleX(${a.dir})`}
 function updateAnimals(dt){
   for(const a of S.animals){
-    if(a.st==='enter'){a.x+=a.dir*.2*dt;if(a.dir>0?a.x>=a.tx:a.x<=a.tx){a.x=a.tx;a.st='attack';a.tt=1.1;a.el.classList.add('attack')}}
+    if(a.st==='enter'){a.x+=a.dir*.2*dt;if(a.dir>0?a.x>=a.tx:a.x<=a.tx){a.x=a.tx;a.st='attack';a.tt=1.1;a.el.classList.add('attack');sfx(a.kind)}}
     else if(a.st==='attack'){a.tt-=dt;if(a.tt<=0){knock(a);a.st='leave';a.dir=-a.dir;a.el.classList.remove('attack')}}
     else{a.x+=a.dir*(a.st==='flee'?.9:.3)*dt;if(a.x<-.35||a.x>1.35)a.gone=1}
     placeA(a);
@@ -274,7 +314,7 @@ function updateAnimals(dt){
 }
 function shoo(a){
   if(S.state!=='play'||(a.st!=='enter'&&a.st!=='attack'))return;
-  a.st='flee';a.dir=a.x<.5?-1:1;a.el.classList.remove('attack');a.el.classList.add('flee');S.score+=15;S.shoo++;
+  a.st='flee';a.dir=a.x<.5?-1:1;a.el.classList.remove('attack');a.el.classList.add('flee');S.score+=15;S.shoo++;sfx(a.kind);
   const r=a.el.getBoundingClientRect(),sr=stage.getBoundingClientRect();pop('Husch! +15',r.left+r.width/2-sr.left,r.top-sr.top);
 }
 function knock(a){
@@ -289,7 +329,7 @@ function fall(x,y,c){
   el.className='fall';el.style.cssText=`left:${x}px;top:${y}px;width:${w}px`;el.innerHTML=`<svg viewBox="-20 -28 40 48">${ballIn(c)}</svg>`;stage.appendChild(el);
   const ly=H*rnd(.68,.76),lx=Math.max(W*.12,Math.min(W*.88,x+rnd(-30,30)));
   const an=el.animate([{transform:'translate(-50%,-50%)'},{transform:`translate(calc(-50% + ${lx-x}px),calc(-50% + ${ly-y}px)) rotate(${rnd(-220,220)}deg)`}],{duration:650,easing:'cubic-bezier(.45,0,1,1)',fill:'forwards'});
-  an.onfinish=()=>{el.remove();if(id!==S.id||S.state!=='play')return;addShard(lx,ly,c);pop('Klirr!',lx,ly-24);vib()};
+  an.onfinish=()=>{el.remove();if(id!==S.id||S.state!=='play')return;addShard(lx,ly,c);pop('Klirr!',lx,ly-24);sfx('klirr');vib()};
 }
 function addShard(x,y,c){
   const el=document.createElement('div');el.className='shard';el.style.left=(x/W*100)+'%';el.style.top=(y/H*100)+'%';el.innerHTML=ART.shards(c);stage.appendChild(el);
@@ -307,6 +347,7 @@ function sweep(s,d){
 }
 stage.addEventListener('contextmenu',e=>e.preventDefault());
 stage.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#snd')){e.preventDefault();return toggleSnd()}
   if(!S||S.state!=='play')return;
   const t=e.target;let h;
   if(h=t.closest('.animal'))return shoo(h._a);
@@ -336,7 +377,7 @@ function up(e){
   const d=P.get(e.pointerId);if(!d)return;P.delete(e.pointerId);
   if(d.t==='drag'){d.g.remove();d.b.classList.remove('pick');renderHints(null);if(e.type==='pointerup')place(d,e)}
   else if(d.t==='sw')broom.style.display='none';
-  else if(d.t==='plug'){const[x,y]=sockCenter();if(Math.hypot(S.px-x,S.py-y)<Math.max(50,W*.14)&&ready()){S.plugged=true;plugToSocket();posPlug();win()}else{S.px=W*.8;S.py=H*.71;posPlug()}}
+  else if(d.t==='plug'){const[x,y]=sockCenter();if(Math.hypot(S.px-x,S.py-y)<Math.max(50,W*.14)&&ready()){S.plugged=true;plugToSocket();posPlug();sfx('funken');win()}else{S.px=W*.8;S.py=H*.71;posPlug()}}
 }
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 function cancelPointers(){for(const d of P.values()){if(d.g){d.g.remove();d.b.classList.remove('pick')}}P.clear();broom.style.display='none';renderHints(null)}
@@ -407,7 +448,7 @@ function end(won,left){
 }
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);if(id!=='game')run=false}
 function start(){
-  show('game');endEl.classList.remove('on');
+  audioInit();show('game');endEl.classList.remove('on');
   stage.querySelectorAll('.animal,.shard,.fall,.ghost,.pop').forEach(n=>n.remove());
   P.clear();broom.style.display='none';
   S={id:Math.random(),t:TIME,e:0,score:0,balls:Array(8).fill(null),tinsel:[0,0,0],lights:[0,0],shards:[],animals:[],spawnIn:6,kind:Math.random()<.5?'cat':'dog',shoo:0,swept:0,broken:0,plugged:false,state:'play',hint:'',ls:-1,lsc:-1};
