@@ -196,9 +196,11 @@ const SFX={
   cat:['katze-1','katze-2','katze-3','katze-4','katze-5','katze-6','katze-7','katze-8','katze-9'],
   dog:['hund-1','hund-2','hund-3','hund-4','hund-5','hund-6','hund-doppel'],
   klirr:['klirr'],
-  funken:['funken']
+  funken:['funken'],
+  chor:['chor']
 };
-const VOL={cat:.8,dog:.8,klirr:.9,funken:.9};
+const VOL={cat:.8,dog:.8,klirr:.9,funken:.9,chor:1};
+const PURE={chor:1}; // ohne zufällige Tonhöhe
 const BUF={},lastF={};
 let AC=null,muted=false;
 try{muted=localStorage.getItem('twd-mute')==='1'}catch(e){}
@@ -210,13 +212,13 @@ function audioInit(){ // nur aus einem Klick aufrufen: Handys erlauben Ton erst 
   for(const f of new Set(Object.values(SFX).flat()))
     fetch('sounds/'+f+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{BUF[f]=d}).catch(()=>{});
 }
-function sfx(k){
+function sfx(k,delay=0){
   if(muted||!AC)return;
   const L=SFX[k];let f=L[Math.floor(Math.random()*L.length)];
   if(L.length>1&&f===lastF[k])f=L[(L.indexOf(f)+1)%L.length];
   lastF[k]=f;const b=BUF[f];if(!b)return;
   const s=AC.createBufferSource(),g=AC.createGain();
-  s.buffer=b;s.playbackRate.value=rnd(.94,1.06);g.gain.value=VOL[k];s.connect(g);g.connect(AC.destination);s.start();
+  s.buffer=b;s.playbackRate.value=PURE[k]?1:rnd(.94,1.06);g.gain.value=VOL[k];s.connect(g);g.connect(AC.destination);s.start(AC.currentTime+delay);
 }
 const sndBtn=$('#snd');
 function renderSnd(){
@@ -426,8 +428,9 @@ function win(){
   const left=Math.ceil(S.t),id=S.id;S.score+=100+left*3;
   plug.classList.remove('ready');sock.classList.remove('ready');timeEl.parentNode.classList.remove('warn');
   tree.classList.add('lit');stage.classList.add('night');hintEl.textContent='';
+  sfx('chor',.3); // Himmelschor, kurz nach dem Funken
   pop('Es leuchtet!',W/2,H*.3,'big');
-  setTimeout(()=>{if(S.id===id)end(true,left)},2600);
+  setTimeout(()=>{if(S.id===id)end(true,left)},3200);
 }
 function lose(){
   S.state='lost';cancelPointers();const id=S.id;
