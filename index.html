@@ -82,7 +82,7 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
 .animal svg{display:block;width:100%}
 .animal::after{content:'';position:absolute;left:20%;right:20%;bottom:5px;height:9%;border-radius:50%;background:rgba(0,0,0,.28);z-index:-1}
 .animal.sprite .sp{animation:none}
-.animal.sprite{width:42%;max-width:200px;padding:0}
+.animal.sprite{width:40%;max-width:190px;padding:0}
 .spr{width:100%;background-repeat:no-repeat}
 @keyframes bob{to{transform:translateY(-5px)}}
 @keyframes swipe{40%{transform:rotate(-14deg) translateY(-10px)}}
@@ -364,9 +364,9 @@ function vib(){try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
 // drop = schnell runter, wenn das Tier im Stehen verscheucht wird, run = Galopp auf der Flucht.
 const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const SPRITE={
-  dog:{src:'img/hund.webp',n:43,ratio:'176/197',face:-1,wfps:10,
+  dog:{src:'img/hund.webp',n:43,ratio:'164/195',face:-1,wfps:10,
     walk:range(7,14),run:range(1,6),rise:range(15,26),shake:[27,28,29,30,29,28],down:range(31,41),drop:[31,33,35,37,39]},
-  cat:{src:'img/katze.webp',n:38,ratio:'174/196',face:1,wfps:9,
+  cat:{src:'img/katze.webp',n:38,ratio:'173/195',face:1,wfps:9,
     walk:range(7,11),run:range(1,6),rise:range(14,23),shake:[23,24,25,26,25,24],down:range(27,33),drop:[27,29,31]}
 };
 const SHAKE_T=.8; // so lange rüttelt das Tier, bevor die Kugeln fallen
