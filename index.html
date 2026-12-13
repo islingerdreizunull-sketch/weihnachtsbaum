@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Toms Weihnachtsbaum-Desaster</title>
+<title>Tom's Weihnachts-Desaster</title>
 <meta name="claude:search" content="Ein kleines Handyspiel zu Weihnachten: Man zieht Kugeln, Lametta und Lichterketten aus Kartons an einen Weihnachtsbaum, bevor 90 Sekunden ablaufen. Katze und Hund reißen Kugeln herunter; man verscheucht sie per Antippen und wischt die Scherben weg. Zum Schluss kommt der Stecker in die Steckdose und der Baum leuchtet. Cartoon-Geschicklichkeitsspiel mit Intro-Seite, rotem Wohnzimmer und Tannengrün.">
 <link rel="preload" href="fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/baum.webp" as="image">
@@ -25,7 +25,9 @@ button:focus:not(:focus-visible){outline:none}
 #intro{overflow-y:auto;-webkit-overflow-scrolling:touch}
 .in{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));text-align:center}
 .kicker{font-weight:700;font-size:13px;letter-spacing:.04em;color:#ffd9a0;margin:0}
-h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0 0;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+h1{font:400 clamp(40px,12.5vw,60px)/.98 var(--head);color:var(--gold);margin:2px 0 0;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+h1 span{display:block}
+h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 .hero{position:relative;height:min(29vh,260px);margin:10px auto 4px}
 .hero .glow{position:absolute;inset:-10% 0;background:radial-gradient(closest-side,rgba(255,210,120,.35),transparent)}
 .hero .rug{position:absolute;left:10%;right:10%;bottom:-4%;height:20%;background:var(--wall-d);border-radius:50%}
@@ -143,7 +145,7 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
 .end p{margin:0 auto;max-width:30em}
 #eS{font-weight:600;font-size:14.5px;line-height:1.35;margin-top:6px}
 .stats{font-size:12.5px;opacity:.85;margin:3px 0 0}
-.sig{font-weight:800;font-size:13.5px;color:#ffd9a0;margin-top:8px!important}
+.sig{font-weight:800;font-size:14px;line-height:1.3;color:#ffd9a0;margin-top:8px!important}
 .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding-top:10px}
 .row .btn{font-size:20px;padding:10px 26px;min-height:46px}
 .row .btn.alt{font-size:16px;padding:8px 18px;min-height:46px}
@@ -168,7 +170,7 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* Kleine Handys (z. B. iPhone SE): Endbildschirm noch enger packen */
-@media (max-height:620px){.eImg{min-height:50px}.end h2{font-size:26px}.score b{font-size:44px}#eS{font-size:13px;margin-top:3px}.sig{display:none}.lb{margin-top:6px;padding:8px 10px}.lb h3{font-size:17px;margin-bottom:6px}.lbl li{padding:2px 10px;font-size:13px}.lbl{gap:1px}.row{padding-top:6px}}
+@media (max-height:620px){.eImg{min-height:50px}.end h2{font-size:26px}.score b{font-size:44px}#eS{font-size:13px;margin-top:3px}.sig{font-size:13px;margin-top:5px!important}.lb{margin-top:6px;padding:8px 10px}.lb h3{font-size:17px;margin-bottom:6px}.lbl li{padding:2px 10px;font-size:13px}.lbl{gap:1px}.row{padding-top:6px}}
 @media (prefers-reduced-motion:reduce){.fire .fl1,.fire .fl2,.giver.in.offer svg,.animal .sp,.tw.shake,.tree.lit .bulb,.plug.ready,.socket.ready::after,.pill.warn{animation:none!important}}
 </style>
 </head>
@@ -177,7 +179,7 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
 <section id="intro" class="screen on wallpaper">
   <div class="in">
     <p class="kicker">Weihnachten 2026</p>
-    <h1>Toms Weihnachtsbaum-Desaster</h1>
+    <h1 aria-label="Tom's Weihnachts-Desaster"><span class="tom">Tom's</span><span>Weihnachts-</span><span>Desaster</span></h1>
     <div class="hero" id="hero"><div class="glow"></div><div class="rug"></div><div class="pet cat" id="pCat"></div><div class="pet dog" id="pDog"></div></div>
     <p class="lead">Der Baum steht, die Kartons sind ausgepackt, und in 90&nbsp;Sekunden klingelt die Familie. Blöd nur: Katze und Hund finden den Baum mindestens so spannend wie Tom.</p>
     <ul class="how" id="how"></ul>
@@ -220,7 +222,7 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
       <div class="score"><b id="eP">0</b><span>Punkte</span></div>
       <p id="eS"></p>
       <p class="stats" id="eStats"></p>
-      <p class="sig">Frohe Weihnachten, euer Tom</p>
+      <p class="sig">Frohe Weihnachten<br>Tom</p>
       <section class="lb" id="lb" hidden aria-labelledby="lbH">
         <h3 id="lbH">Bestenliste</h3>
         <form class="lbf" id="lbForm" autocomplete="off"><label class="vh" for="lbName">Dein Spitzname</label><input id="lbName" maxlength="16" placeholder="Dein Spitzname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn" id="lbBtn">Eintragen</button></form>
