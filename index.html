@@ -549,7 +549,7 @@ function end(won,left){
 // url: Projekt-URL (https://xxxx.supabase.co), key: "Publishable key" bzw. "anon public" Key.
 // Beide sind fürs Spiel im Browser gedacht und dürfen öffentlich sein; Schreibrechte regelt supabase.sql.
 // Leer gelassen: Die Bestenliste wird nicht angezeigt.
-const LB={url:'',key:''};
+const LB={url:'https://tbssasoxgjiitptpnhil.supabase.co',key:'sb_publishable_JoRs5LKeuDgzPrTN9dTY0w_UWSMizJH'};
 const lbOn=()=>!!(LB.url&&LB.key);
 function lbHead(extra){const h={apikey:LB.key,'Content-Type':'application/json',...extra};if(LB.key.startsWith('eyJ'))h.Authorization='Bearer '+LB.key;return h}
 async function lbFetch(path,opt={}){const r=await fetch(LB.url.replace(/\/$/,'')+'/rest/v1/'+path,{...opt,headers:lbHead(opt.headers)});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));return r}
