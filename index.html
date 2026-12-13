@@ -115,7 +115,7 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
 .pop.big{font-size:42px;color:var(--gold)}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
 
-.end{position:absolute;inset:0;z-index:20;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 60% at 50% 30%,#8e1a29,#4a0a14 70%);padding:calc(18px + env(safe-area-inset-top)) 22px calc(34px + env(safe-area-inset-bottom));text-align:center}
+.end{position:absolute;inset:0;z-index:20;display:none;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 60% at 50% 30%,#8e1a29,#4a0a14 70%);padding:calc(18px + env(safe-area-inset-top)) 22px calc(34px + env(safe-area-inset-bottom));text-align:center}
 .end.on{display:block;animation:fade .5s}
 @keyframes fade{from{opacity:0}}
 .endin{max-width:30em;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
@@ -132,6 +132,25 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
 #eD{line-height:1.55;font-size:14.5px}
 .sig{font-weight:800;color:#ffd9a0;margin-top:16px!important}
 .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:auto;padding-top:26px}
+.lb{margin:22px 0 0;padding:16px 14px 14px;border-radius:18px;background:rgba(0,0,0,.22);text-align:left}
+.lb h3{font:400 24px/1 var(--head);color:var(--gold);margin:0 0 12px;text-align:center}
+.lbf{display:flex;gap:8px}
+.lbf[hidden],.lb[hidden]{display:none}
+.lbf input{flex:1;min-width:0;font:600 16px/1.2 var(--body);padding:12px 14px;border-radius:12px;border:2px solid rgba(255,243,220,.35);background:rgba(255,255,255,.08);color:var(--cream);-webkit-user-select:text;user-select:text}
+.lbf input::placeholder{color:rgba(255,243,220,.55)}
+.lbf input:focus{outline:none;border-color:var(--gold)}
+.lbf .btn{font-size:18px;padding:10px 18px;min-height:48px;box-shadow:0 4px 0 var(--gold-d)}
+.lbf .btn:disabled{opacity:.5}
+#lbMsg{font-size:13.5px;margin:8px 0 0;text-align:center;min-height:1.2em;color:#ffd9a0}
+.lbl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:3px}
+.lbl li{display:grid;grid-template-columns:2em 1fr auto;gap:8px;align-items:baseline;padding:7px 10px;border-radius:10px;font-size:15px}
+.lbl li:nth-child(odd){background:rgba(255,255,255,.05)}
+.lbl li.me{background:rgba(244,194,79,.25);font-weight:700}
+.lbl .r{font:400 17px/1 var(--head);color:var(--gold);text-align:right}
+.lbl .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbl .p{font:400 18px/1 var(--head)}
+.lbl .empty{display:block;text-align:center;opacity:.75;background:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 @media (prefers-reduced-motion:reduce){.animal .sp,.tw.shake,.tree.lit .bulb,.plug.ready,.socket.ready::after,.pill.warn{animation:none!important}}
 </style>
@@ -184,6 +203,12 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
       <div class="stats" id="eStats"></div>
       <p id="eD"></p>
       <p class="sig">Frohe Weihnachten, euer Tom</p>
+      <section class="lb" id="lb" hidden aria-labelledby="lbH">
+        <h3 id="lbH">Bestenliste</h3>
+        <form class="lbf" id="lbForm" autocomplete="off"><label class="vh" for="lbName">Dein Name</label><input id="lbName" maxlength="20" placeholder="Dein Name" enterkeyhint="send"><button class="btn" id="lbBtn">Eintragen</button></form>
+        <p id="lbMsg" aria-live="polite"></p>
+        <ol class="lbl" id="lbList"></ol>
+      </section>
       <div class="row"><button class="btn" id="again">Nochmal!</button><button class="btn alt" id="toIntro">Zum Intro</button></div>
     </div>
     </div>
@@ -518,8 +543,49 @@ function end(won,left){
   $('#eD').textContent=won
     ?'Katze und Hund hatten trotzdem ihren Spaß. Und ihre Freunde im Tierheim gehen auch nicht leer aus: Statt Geschenken spendet Tom dieses Jahr wieder ans Tierheim. So kommt das Geld genau bei Tieren wie diesen beiden an.'
     :'Katze und Hund sind sehr zufrieden mit sich. Ihre Kumpels im Tierheim bekommen trotzdem ein Weihnachtsgeschenk: Statt Präsenten spendet Tom auch dieses Jahr ans Tierheim. So kommt das Geld genau bei Tieren wie diesen beiden an.';
-  endEl.scrollTop=0;endEl.classList.add('on');
+  lbShow();endEl.scrollTop=0;endEl.classList.add('on');
 }
+// ---- Bestenliste (Supabase) ----
+// url: Projekt-URL (https://xxxx.supabase.co), key: "Publishable key" bzw. "anon public" Key.
+// Beide sind fürs Spiel im Browser gedacht und dürfen öffentlich sein; Schreibrechte regelt supabase.sql.
+// Leer gelassen: Die Bestenliste wird nicht angezeigt.
+const LB={url:'',key:''};
+const lbOn=()=>!!(LB.url&&LB.key);
+function lbHead(extra){const h={apikey:LB.key,'Content-Type':'application/json',...extra};if(LB.key.startsWith('eyJ'))h.Authorization='Bearer '+LB.key;return h}
+async function lbFetch(path,opt={}){const r=await fetch(LB.url.replace(/\/$/,'')+'/rest/v1/'+path,{...opt,headers:lbHead(opt.headers)});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));return r}
+const lbMsg=t=>{$('#lbMsg').textContent=t};
+async function lbLoad(myId){
+  const list=$('#lbList');
+  try{
+    const rows=await (await lbFetch('scores?select=id,name,score&order=score.desc,created_at.asc&limit=10')).json();
+    list.innerHTML='';
+    if(!rows.length){const li=document.createElement('li');li.className='empty';li.textContent='Noch niemand eingetragen. Sei die oder der Erste!';list.appendChild(li);return}
+    rows.forEach((r,i)=>{const li=document.createElement('li');if(r.id===myId)li.className='me';
+      for(const [c,v] of [['r',i+1+'.'],['n',r.name],['p',r.score]]){const sp=document.createElement('span');sp.className=c;sp.textContent=v;li.appendChild(sp)}
+      list.appendChild(li)});
+  }catch(e){console.warn(e);lbMsg('Die Bestenliste ist gerade nicht erreichbar.')}
+}
+function lbShow(){
+  const box=$('#lb');box.hidden=!lbOn();if(!lbOn())return;
+  const f=$('#lbForm');f.hidden=false;$('#lbBtn').disabled=false;
+  try{$('#lbName').value=localStorage.getItem('twd-name')||''}catch(e){}
+  lbMsg(S.score>0?'Trag dich mit deinen Punkten ein:':'');if(!(S.score>0))f.hidden=true;
+  $('#lbList').innerHTML='';lbLoad();
+}
+$('#lbForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!lbOn()||S.posted)return;
+  const name=$('#lbName').value.replace(/\s+/g,' ').trim().slice(0,20);
+  if(!name){lbMsg('Bitte erst einen Namen eingeben.');$('#lbName').focus();return}
+  try{localStorage.setItem('twd-name',name)}catch(_){}
+  $('#lbBtn').disabled=true;lbMsg('Wird eingetragen …');
+  try{
+    const [row]=await (await lbFetch('scores?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({name,score:S.score,won:S.state==='won'})})).json();
+    S.posted=true;$('#lbForm').hidden=true;$('#lbName').blur();
+    const r=await lbFetch('scores?select=id&score=gt.'+S.score,{method:'HEAD',headers:{Prefer:'count=exact'}});
+    const rank=1+(+(r.headers.get('content-range')||'*/0').split('/')[1]||0);
+    lbMsg(`Eingetragen! Du bist auf Platz ${rank}.`);lbLoad(row&&row.id);
+  }catch(err){console.warn(err);$('#lbBtn').disabled=false;lbMsg('Das hat nicht geklappt. Bitte gleich noch einmal versuchen.')}
+});
 // Punktzahl hochzählen lassen
 function countUp(el,to){const t0=performance.now(),d=1100;el.textContent='0';(function f(t){const p=Math.min(1,(t-t0)/d);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)}
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);if(id!=='game')run=false}
