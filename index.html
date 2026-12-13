@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Ein kleines Handyspiel zu Weihnachten: Man zieht Kugeln, Lametta und Lichterketten aus Kartons an einen Weihnachtsbaum, bevor 90 Sekunden ablaufen. Katze und Hund reißen Kugeln herunter; man verscheucht sie per Antippen und wischt die Scherben weg. Zum Schluss kommt der Stecker in die Steckdose und der Baum leuchtet. Cartoon-Geschicklichkeitsspiel mit Intro-Seite, rotem Wohnzimmer und Tannengrün.">
 <link rel="preload" href="fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/baum.webp" as="image">
+<link rel="preload" href="img/kugeln.webp" as="image">
 <link rel="preload" href="fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Montserrat;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/montserrat.woff2) format('woff2')}
@@ -114,18 +115,23 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
 .pop.big{font-size:42px;color:var(--gold)}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
 
-.end{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;overflow-y:auto;background:linear-gradient(rgba(50,6,14,0) 6%,rgba(50,6,14,.72) 28%,rgba(50,6,14,.95) 44%);padding:0 24px calc(40px + env(safe-area-inset-bottom));text-align:center}
-.end::before{content:'';flex:0 1 38vh;flex-basis:38dvh} /* schiebt den Titel in die Bildschirmmitte, schrumpft auf kleinen Handys */
-.end.on{display:flex;animation:fade .5s}
+.end{position:absolute;inset:0;z-index:20;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 60% at 50% 30%,#8e1a29,#4a0a14 70%);padding:calc(18px + env(safe-area-inset-top)) 22px calc(34px + env(safe-area-inset-bottom));text-align:center}
+.end.on{display:block;animation:fade .5s}
 @keyframes fade{from{opacity:0}}
-.end h2{font:400 clamp(32px,9.2vw,50px)/1.05 var(--head);color:var(--gold);margin:0 0 10px;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.endin{max-width:30em;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.end h2{font:400 clamp(30px,8.6vw,46px)/1.05 var(--head);color:var(--gold);margin:0;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.eImg{display:block;width:min(88%,380px);height:auto;max-height:36vh;object-fit:contain;margin:10px auto 0;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+.score{margin:6px 0 2px}
+.score b{display:block;font:400 clamp(72px,24vw,120px)/.95 var(--head);color:var(--gold);text-shadow:0 5px 0 rgba(0,0,0,.3)}
+.score span{font:700 14px/1.3 var(--body);letter-spacing:.12em;text-transform:uppercase;color:#ffd9a0}
 .end p{margin:0 auto;max-width:30em}
-.stats{display:flex;justify-content:center;gap:30px;margin:28px 0;flex-wrap:wrap}
-.stats div{font:400 32px/1 var(--head)}
+#eS{font-weight:600;margin-top:10px}
+.stats{display:flex;justify-content:center;gap:30px;margin:16px 0 18px;flex-wrap:wrap}
+.stats div{font:400 28px/1 var(--head)}
 .stats small{display:block;font:600 12px/1.3 var(--body);opacity:.8;margin-top:6px}
-#eD{line-height:1.55}
-.sig{font-weight:800;color:#ffd9a0;margin-top:20px!important}
-.row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:auto;padding-top:28px}
+#eD{line-height:1.55;font-size:14.5px}
+.sig{font-weight:800;color:#ffd9a0;margin-top:16px!important}
+.row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:auto;padding-top:26px}
 
 @media (prefers-reduced-motion:reduce){.animal .sp,.tw.shake,.tree.lit .bulb,.plug.ready,.socket.ready::after,.pill.warn{animation:none!important}}
 </style>
@@ -170,13 +176,16 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
     </div>
     <div class="boxes" id="boxes"></div>
     <div class="broom" id="broom"></div>
-    <div class="end" id="end">
+    <div class="end" id="end"><div class="endin">
       <h2 id="eT"></h2>
+      <img class="eImg" src="img/endbild.webp" alt="Katze und Hund sitzen vor dem geschmückten Weihnachtsbaum">
+      <div class="score"><b id="eP">0</b><span>Punkte</span></div>
       <p id="eS"></p>
       <div class="stats" id="eStats"></div>
       <p id="eD"></p>
       <p class="sig">Frohe Weihnachten, euer Tom</p>
       <div class="row"><button class="btn" id="again">Nochmal!</button><button class="btn alt" id="toIntro">Zum Intro</button></div>
+    </div>
     </div>
   </div>
 </section>
@@ -189,7 +198,10 @@ const TIME=90, NEED={ball:8,tinsel:3,lights:2}, OFF=56;
 const SLOTS=[[140,92],[170,140],[115,160],[190,190],[140,225],[80,280],[220,270],[155,305]];
 const TINSEL=['M112 120Q150 148 188 120','M85 205Q150 246 215 205','M60 290Q150 334 240 290'], TMID=[134,226,312];
 const LIGHTS=['M120 95Q150 114 180 95Q150 140 96 170Q150 200 204 168','M226 236Q150 274 72 238Q150 296 250 312'], LMID=[140,275];
-const COLORS=['#d62839','#f4c24f','#e9eef3','#2f6fd6'];
+// Kugeln: img/kugeln.webp, 10 Kugeln nebeneinander (Zelle 160 x 207 px, Kugelmitte bei 80/138, Radius 64).
+// Im Spiel wird eine Kugel als Nummer 1–10 gespeichert; SHARDC = Scherbenfarbe je Kugel.
+const NBALL=10, SHARDC=['#c42330','#d9a743','#3a68b5','#2f8a46','#c9ced3','#7344a0','#d8692f','#d25d80','#33988c','#eaa733'];
+const rndBall=()=>1+Math.floor(Math.random()*NBALL);
 const BULBS=['#ff4d4d','#ffd34d','#4da3ff','#5ee07a','#ff8ad8'];
 const rnd=(a,b)=>a+Math.random()*(b-a);
 
@@ -252,9 +264,11 @@ document.addEventListener('visibilitychange',()=>{ // Spiel pausiert im Hintergr
 });
 
 // ---- Grafiken (Platzhalter: hier später eigene Illustrationen einsetzen) ----
-const ballIn=c=>`<path d="M0 -27v6" stroke="#d9b14a" stroke-width="2"/><rect x="-5" y="-22" width="10" height="7" rx="2" fill="#d9b14a"/><circle r="17" fill="${c}"/><path d="M-16 3a17 6 0 0 0 32 0" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="2"/><ellipse cx="-6" cy="-7" rx="5" ry="3.5" fill="#fff" opacity=".6"/>`;
+// Kugel Nummer k (1–10), Mitte bei 0/0, Radius 17 Einheiten
+const ballIn=k=>`<svg x="-21.25" y="-36.66" width="42.5" height="55" viewBox="${(k-1)*160} 0 160 207" overflow="hidden"><image href="img/kugeln.webp" width="${NBALL*160}" height="207"/></svg>`;
+const BALLVB='-22 -37 44 56';
 const ICON={
-  ball:ballIn('#d62839'),
+  ball:ballIn(1),
   tinsel:`<path d="M-24 -8Q0 18 24 -8" fill="none" stroke="#aeb9c3" stroke-width="8" stroke-linecap="round"/><path d="M-24 -8Q0 18 24 -8" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="1 5" stroke-linecap="round"/>`,
   lights:`<path d="M-26 -8Q0 16 26 -8" fill="none" stroke="#2b2b2b" stroke-width="2"/>`+[[-17,4],[-6,8],[6,8],[17,4]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="4" ry="5.5" fill="${BULBS[i]}"/>`).join('')
 };
@@ -284,7 +298,7 @@ const BPTS=(()=>{const NS='http://www.w3.org/2000/svg',t=document.createElementN
 function renderTree(svg,st){
   svg.querySelector('.gL').innerHTML=LIGHTS.map((d,i)=>st.lights[i]?`<path d="${d}" fill="none" stroke="#2b2b2b" stroke-width="2"/>`+BPTS[i].map(([x,y],j)=>`<circle class="gl" cx="${x}" cy="${y}" r="9" fill="${BULBS[j%5]}"/><ellipse class="bulb" cx="${x}" cy="${y}" rx="4" ry="5.5" fill="${BULBS[j%5]}" style="animation-delay:${(j%4)*.28}s"/>`).join(''):'').join('');
   svg.querySelector('.gT').innerHTML=TINSEL.map((d,i)=>st.tinsel[i]?`<path d="${d}" fill="none" stroke="#aeb9c3" stroke-width="8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="1 5" stroke-linecap="round"/>`:'').join('');
-  svg.querySelector('.gB').innerHTML=SLOTS.map(([x,y],i)=>st.balls[i]?`<g transform="translate(${x} ${y}) scale(.72)">${ballIn(st.balls[i])}</g>`:'').join('');
+  svg.querySelector('.gB').innerHTML=SLOTS.map(([x,y],i)=>st.balls[i]?`<g transform="translate(${x} ${y}) scale(.8)">${ballIn(st.balls[i])}</g>`:'').join('');
 }
 function renderHints(k){
   let h='';
@@ -383,14 +397,14 @@ function knock(a){
   renderTree(tree,S);renderBoxes();
 }
 function fall(x,y,c){
-  const id=S.id,w=tree.getScreenCTM().a*40*.72,el=document.createElement('div');
-  el.className='fall';el.style.cssText=`left:${x}px;top:${y}px;width:${w}px`;el.innerHTML=`<svg viewBox="-20 -28 40 48">${ballIn(c)}</svg>`;stage.appendChild(el);
+  const id=S.id,w=tree.getScreenCTM().a*44*.8,el=document.createElement('div');
+  el.className='fall';el.style.cssText=`left:${x}px;top:${y}px;width:${w}px`;el.innerHTML=`<svg viewBox="${BALLVB}">${ballIn(c)}</svg>`;stage.appendChild(el);
   const ly=H*rnd(.68,.76),lx=Math.max(W*.12,Math.min(W*.88,x+rnd(-30,30)));
   const an=el.animate([{transform:'translate(-50%,-50%)'},{transform:`translate(calc(-50% + ${lx-x}px),calc(-50% + ${ly-y}px)) rotate(${rnd(-220,220)}deg)`}],{duration:650,easing:'cubic-bezier(.45,0,1,1)',fill:'forwards'});
   an.onfinish=()=>{el.remove();if(id!==S.id||S.state!=='play')return;addShard(lx,ly,c);pop('Klirr!',lx,ly-24);sfx('klirr');vib()};
 }
 function addShard(x,y,c){
-  const el=document.createElement('div');el.className='shard';el.style.left=(x/W*100)+'%';el.style.top=(y/H*100)+'%';el.innerHTML=ART.shards(c);stage.appendChild(el);
+  const el=document.createElement('div');el.className='shard';el.style.left=(x/W*100)+'%';el.style.top=(y/H*100)+'%';el.innerHTML=ART.shards(SHARDC[c-1]);stage.appendChild(el);
   const s={el,p:0,need:Math.max(240,W*.8)};el._s=s;S.shards.push(s);S.broken++;
 }
 
@@ -414,9 +428,9 @@ stage.addEventListener('pointerdown',e=>{
   if(h=t.closest('.box')){
     const k=h.dataset.k;
     if(count(k)>=NEED[k]){const r=h.getBoundingClientRect(),sr=stage.getBoundingClientRect();pop('Schon alles dran!',r.left+r.width/2-sr.left,r.top-sr.top);return}
-    const c=k==='ball'?COLORS[Math.floor(Math.random()*COLORS.length)]:null,g=document.createElement('div'),sc=tree.getScreenCTM().a;
-    g.className='ghost';g.style.width=(k==='ball'?40*.72*sc*1.25:60*sc*1.5)+'px';
-    g.innerHTML=k==='ball'?`<svg viewBox="-20 -28 40 48">${ballIn(c)}</svg>`:`<svg viewBox="-30 -16 60 34">${ICON[k]}</svg>`;
+    const c=k==='ball'?rndBall():null,g=document.createElement('div'),sc=tree.getScreenCTM().a;
+    g.className='ghost';g.style.width=(k==='ball'?44*.8*sc*1.25:60*sc*1.5)+'px';
+    g.innerHTML=k==='ball'?`<svg viewBox="${BALLVB}">${ballIn(c)}</svg>`:`<svg viewBox="-30 -16 60 34">${ICON[k]}</svg>`;
     stage.appendChild(g);h.classList.add('pick');
     const d={t:'drag',k,c,g,b:h};P.set(e.pointerId,d);moveGhost(d,e);renderHints(k);return;
   }
@@ -499,15 +513,18 @@ function end(won,left){
   const rec=S.score>best&&best>0;
   $('#eT').textContent=won?'Der Baum leuchtet!':'Desaster!';
   $('#eS').textContent=won?`Geschafft, mit ${left} Sekunden Reserve.${rec?' Neuer Rekord!':''}`:'Die Zeit ist um, und der Baum steht noch im Dunkeln.';
-  $('#eStats').innerHTML=[[S.score,'Punkte'],[S.shoo,'verscheucht'],[S.swept,'Scherben gefegt']].map(([v,l])=>`<div>${v}<small>${l}</small></div>`).join('');
+  countUp($('#eP'),S.score);
+  $('#eStats').innerHTML=[[S.shoo,'verscheucht'],[S.swept,'Scherben gefegt']].map(([v,l])=>`<div>${v}<small>${l}</small></div>`).join('');
   $('#eD').textContent=won
     ?'Katze und Hund hatten trotzdem ihren Spaß. Und ihre Freunde im Tierheim gehen auch nicht leer aus: Statt Geschenken spendet Tom dieses Jahr wieder ans Tierheim. So kommt das Geld genau bei Tieren wie diesen beiden an.'
     :'Katze und Hund sind sehr zufrieden mit sich. Ihre Kumpels im Tierheim bekommen trotzdem ein Weihnachtsgeschenk: Statt Präsenten spendet Tom auch dieses Jahr ans Tierheim. So kommt das Geld genau bei Tieren wie diesen beiden an.';
-  endEl.classList.add('on');
+  endEl.scrollTop=0;endEl.classList.add('on');
 }
+// Punktzahl hochzählen lassen
+function countUp(el,to){const t0=performance.now(),d=1100;el.textContent='0';(function f(t){const p=Math.min(1,(t-t0)/d);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)}
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);if(id!=='game')run=false}
 function start(){
-  audioInit();show('game');endEl.classList.remove('on');
+  new Image().src='img/endbild.webp';audioInit();show('game');endEl.classList.remove('on');
   stage.querySelectorAll('.animal,.shard,.fall,.ghost,.pop').forEach(n=>n.remove());
   P.clear();broom.style.display='none';
   S={id:Math.random(),t:TIME,e:0,score:0,balls:Array(8).fill(null),tinsel:[0,0,0],lights:[0,0],shards:[],animals:[],spawnIn:6,kind:Math.random()<.5?'cat':'dog',shoo:0,swept:0,broken:0,plugged:false,state:'play',hint:'',ls:-1,lsc:-1};
@@ -523,7 +540,7 @@ $('#toIntro').addEventListener('click',()=>{musicStop(.3);show('intro');$('#intr
 
 // ---- Intro ----
 const it=tree.cloneNode(true);it.removeAttribute('id');it.querySelector('radialGradient').id='hg2';it.querySelector('.halo').setAttribute('fill','url(#hg2)');it.classList.add('lit');
-renderTree(it,{balls:SLOTS.map((_,i)=>COLORS[i%COLORS.length]),tinsel:[1,1,1],lights:[1,1]});
+renderTree(it,{balls:SLOTS.map((_,i)=>[1,3,2,7,5,4,10,9][i]),tinsel:[1,1,1],lights:[1,1]});
 $('#hero').insertBefore(it,$('#pCat'));
 $('#pCat').innerHTML=sprHTML('cat',0);$('#pDog').innerHTML=sprHTML('dog',0);
 $('#how').innerHTML=[
