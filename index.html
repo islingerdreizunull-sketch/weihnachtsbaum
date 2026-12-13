@@ -345,7 +345,7 @@ const BPTS=(()=>{const NS='http://www.w3.org/2000/svg',t=document.createElementN
   t.remove();return r})();
 
 function renderTree(svg,st){
-  svg.querySelector('.gL').innerHTML=LIGHTS.map((d,i)=>st.lights[i]?`<path d="${d}" fill="none" stroke="#2b2b2b" stroke-width="2"/>`+BPTS[i].map(([x,y],j)=>st.dead&&st.dead[0]===i&&st.dead[1]===j?`<ellipse class="deadb" cx="${x}" cy="${y}" rx="4" ry="5.5"/><circle cx="${x+1}" cy="${y-2}" r="1.6" fill="#1d1a17"/>`:`<circle class="gl" cx="${x}" cy="${y}" r="9" fill="${BULBS[j%5]}"/><ellipse class="bulb" cx="${x}" cy="${y}" rx="4" ry="5.5" fill="${BULBS[j%5]}" style="animation-delay:${(j%4)*.28}s"/>`).join(''):'').join('');
+  svg.querySelector('.gL').innerHTML=LIGHTS.map((d,i)=>st.lights[i]?`<path d="${d}" fill="none" stroke="#2b2b2b" stroke-width="2"/>`+BPTS[i].map(([x,y],j)=>st.dead&&st.dead.some(([a,b])=>a===i&&b===j)?`<ellipse class="deadb" cx="${x}" cy="${y}" rx="4" ry="5.5"/><circle cx="${x+1}" cy="${y-2}" r="1.6" fill="#1d1a17"/>`:`<circle class="gl" cx="${x}" cy="${y}" r="9" fill="${BULBS[j%5]}"/><ellipse class="bulb" cx="${x}" cy="${y}" rx="4" ry="5.5" fill="${BULBS[j%5]}" style="animation-delay:${(j%4)*.28}s"/>`).join(''):'').join('');
   svg.querySelector('.gT').innerHTML=TINSEL.map((d,i)=>st.tinsel[i]?`<path d="${d}" fill="none" stroke="#aeb9c3" stroke-width="8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="1 5" stroke-linecap="round"/>`:'').join('');
   svg.querySelector('.gB').innerHTML=SLOTS.map(([x,y],i)=>st.balls[i]?`<g transform="translate(${x} ${y}) scale(.8)">${ballIn(st.balls[i])}</g>`:'').join('');
 }
@@ -460,23 +460,32 @@ function addShard(x,y,c){
 
 // ---- Gimmick: Nach der ersten Lichterkette brennt eine Birne durch und fängt Feuer ----
 // Von rechts reicht eine Hand einen Feuerlöscher herein; man nimmt ihn und führt den Sprühstoß über die Flamme.
-// Solange es brennt, geht der Stecker nicht rein.
-const FIRE_HP=.9,FIRE_PTS=25; // Sekunden Sprühstoß auf der Flamme, Punkte fürs Löschen
+// Solange es brennt, geht der Stecker nicht rein. Danach brennen in Abständen weitere Birnen durch (FIRE_GAP).
+const FIRE_HP=.9,FIRE_PTS=25,FIRE_GAP=[8,13]; // Sekunden Sprühstoß auf der Flamme, Punkte fürs Löschen
 const NOZ=[7/60,7/120],SPRAY=[-.5,-.87]; // Düse im Löscher-Bild (Anteil von Breite/Höhe), Sprührichtung
 const FLAME='<circle cx="0" cy="-8" r="13" fill="#ffb347" opacity=".28"/><path class="fl1" d="M0 0C-8 0-10-6-7-12C-5-16-2-18-1-25C3-20 9-14 8-7C7-2 4 0 0 0Z" fill="#ff7a1a"/><path class="fl2" d="M0 0C-4 0-5-4-3-8C-2-10-1-12 0-16C2-11 4-8 4-4C4-1 2 0 0 0Z" fill="#ffd34d"/>';
 const giver=$('#giver'),ext=$('#ext'),gF=tree.querySelector('.gF');
 giver.innerHTML=ART.giver;ext.innerHTML=ART.ext;
-function fireArm(i){if(S.fire)return;const n=BPTS[i].length;S.fire={st:'wait',tt:.9,i,j:Math.floor(n*rnd(.3,.7)),age:0,hp:1,hold:null}}
+function newFire(i,tt){
+  const n=BPTS[i].length,ok=[];for(let j=Math.round(n*.15);j<=Math.round(n*.85);j++)if(!S.dead.some(([a,b])=>a===i&&b===j))ok.push(j);
+  if(!ok.length)return false;S.fire={st:'wait',tt,i,j:ok[Math.floor(Math.random()*ok.length)],age:0,hp:1,hold:null};return true;
+}
+function fireArm(i){if(!S.fire)newFire(i,.9)} // erste Lichterkette: kurz danach brennt die erste Birne durch
+function nextFire(F,dt){ // nach dem Löschen: nach einer Weile die nächste Birne
+  F.next-=dt;if(F.next>0||S.t<7)return; // in den letzten Sekunden kein neues Feuer mehr
+  const on=S.lights.map((v,i)=>v?i:-1).filter(i=>i>=0);
+  if(!on.length||!newFire(on[Math.floor(Math.random()*on.length)],0))F.next=2;
+}
 function particles(cls,x,y,n,fn,dur){for(let k=0;k<n;k++){const p=document.createElement('div');p.className=cls;p.style.left=x+'px';p.style.top=y+'px';stage.appendChild(p);const[a,b]=fn(k);p.animate([a,b],{duration:dur*rnd(.8,1.2),easing:'ease-out',fill:'forwards'}).onfinish=()=>p.remove()}}
 function burnOut(F){
-  S.dead=[F.i,F.j];renderTree(tree,S);
+  S.dead.push([F.i,F.j]);renderTree(tree,S);
   const[x,y]=BPTS[F.i][F.j];F.x=x;F.y=y-3;const[sx,sy]=toStage(x,y);
   particles('spark',sx,sy,12,k=>{const w=k/12*6.28,r=rnd(18,40);return[{transform:'none',opacity:1},{transform:`translate(${Math.cos(w)*r}px,${Math.sin(w)*r}px)`,opacity:0}]},380);
   pop('Pfft!',sx,sy-22);sfx('funken');vib();
   F.st='burn';F.age=0;gF.innerHTML=`<g class="fire" transform="translate(${x} ${F.y}) scale(0)">${FLAME}</g>`;F.g=gF.firstChild;
 }
 function updateFire(dt){
-  const F=S.fire;if(!F||F.st==='out')return;
+  const F=S.fire;if(!F)return;if(F.st==='out')return nextFire(F,dt);
   if(F.st==='wait'){F.tt-=dt;if(F.tt<=0)burnOut(F);return}
   F.age+=dt;
   if(!F.offered&&F.age>.9){F.offered=1;offerExt();pop('Hier, nimm!',W*.8,H*.14)}
@@ -499,7 +508,7 @@ function spray(F,dt){
   if(Math.hypot(fx-cx,fy-cy)<46*u){F.hp-=dt/FIRE_HP;if(F.hp<=0)putOut(F,fx,fy)}
 }
 function putOut(F,fx,fy){
-  F.st='out';F.hold=null;hissOff();gF.innerHTML='';S.score+=FIRE_PTS;
+  F.st='out';F.hold=null;F.next=rnd(...FIRE_GAP)*(1-.3*S.e/TIME);hissOff();gF.innerHTML='';S.score+=FIRE_PTS;S.fires++;
   for(const[k,d]of P)if(d.t==='ext')P.delete(k);
   particles('spz st',fx,fy,9,()=>[{transform:'scale(.5)',opacity:.8},{transform:`translate(${rnd(-18,18)}px,${rnd(-70,-40)}px) scale(${rnd(2,3)})`,opacity:0}],900);
   pop('Gelöscht! +'+FIRE_PTS,fx,fy-30);
@@ -630,7 +639,7 @@ function end(won,left){
     ?`Geschafft, mit ${left} Sekunden Reserve${rec?' und neuem Rekord':''}! Der Baum ist geschmückt, das Fest kann beginnen.`
     :'Die Zeit ist um, der Baum steht noch im Dunkeln. Versuch es gleich nochmal!';
   countUp($('#eP'),S.score);
-  $('#eStats').textContent=`${S.shoo}× verscheucht · ${S.swept} Scherben gefegt`+(S.fire&&S.fire.st==='out'?' · Feuer gelöscht':'');
+  $('#eStats').textContent=`${S.shoo}× verscheucht · ${S.swept} Scherben gefegt`+(S.fires?` · ${S.fires}× gelöscht`:'');
   lbShow();endEl.scrollTop=0;endEl.classList.add('on');
 }
 // ---- Bestenliste (Supabase) ----
@@ -684,7 +693,7 @@ function start(){
   new Image().src='img/endbild.webp';audioInit();show('game');endEl.classList.remove('on');
   stage.querySelectorAll('.animal,.shard,.fall,.ghost,.pop,.spz,.spark').forEach(n=>n.remove());
   P.clear();broom.style.display='none';hissOff();ext.style.display='none';giver.className='giver';gF.innerHTML='';
-  S={id:Math.random(),t:TIME,e:0,score:0,balls:Array(8).fill(null),tinsel:[0,0,0],lights:[0,0],shards:[],animals:[],spawnIn:6,kind:Math.random()<.5?'cat':'dog',shoo:0,swept:0,broken:0,plugged:false,fire:null,dead:null,state:'play',hint:'',ls:-1,lsc:-1};
+  S={id:Math.random(),t:TIME,e:0,score:0,balls:Array(8).fill(null),tinsel:[0,0,0],lights:[0,0],shards:[],animals:[],spawnIn:6,kind:Math.random()<.5?'cat':'dog',shoo:0,swept:0,broken:0,plugged:false,fire:null,dead:[],fires:0,state:'play',hint:'',ls:-1,lsc:-1};
   tree.classList.remove('lit');stage.classList.remove('night');tw.classList.remove('shake');
   renderTree(tree,S);renderHints(null);renderBoxes();measure();hint();hud();
   pop('Los!',W/2,H*.35,'big');musicPlay();
