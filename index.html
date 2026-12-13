@@ -268,9 +268,12 @@ function toggleSnd(){muted=!muted;try{localStorage.setItem('twd-mute',muted?'1':
 sndBtn.addEventListener('click',e=>{if(e.detail===0)toggleSnd()}); // Tastatur
 renderSnd();
 
-// ---- Hintergrundmusik: läuft genau die 90 Spielsekunden ----
+// ---- Hintergrundmusik: läuft die 90 Spielsekunden ----
+// Aktuell "Merry Christmas" von Kornev Music (79 s, läuft danach von vorn weiter).
+// Alte Musik (genau 90 s) liegt als sounds/musik-alt.mp3 bereit: zum Zurückwechseln
+// unten 'sounds/musik-alt.mp3' eintragen.
 const MVOL=.4; // Lautstärke der Musik unter den Effekten
-const music=new Audio('sounds/musik.mp3');music.preload='auto';
+const music=new Audio('sounds/musik.mp3');music.preload='auto';music.loop=true;
 let mGain=null,mStopT=0;
 function musicLevel(){if(mGain&&AC){const t=AC.currentTime;mGain.gain.cancelScheduledValues(t);mGain.gain.setValueAtTime(muted?0:MVOL,t)}else music.muted=muted}
 function musicPlay(){ // nur aus einem Klick aufrufen
