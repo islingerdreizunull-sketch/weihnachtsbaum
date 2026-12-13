@@ -205,7 +205,7 @@ h1{font:400 clamp(27px,8vw,44px)/1.02 var(--head);color:var(--gold);margin:2px 0
       <p class="sig">Frohe Weihnachten, euer Tom</p>
       <section class="lb" id="lb" hidden aria-labelledby="lbH">
         <h3 id="lbH">Bestenliste</h3>
-        <form class="lbf" id="lbForm" autocomplete="off"><label class="vh" for="lbName">Dein Name</label><input id="lbName" maxlength="20" placeholder="Dein Name" enterkeyhint="send"><button class="btn" id="lbBtn">Eintragen</button></form>
+        <form class="lbf" id="lbForm" autocomplete="off"><label class="vh" for="lbName">Dein Spitzname</label><input id="lbName" maxlength="16" placeholder="Dein Spitzname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn" id="lbBtn">Eintragen</button></form>
         <p id="lbMsg" aria-live="polite"></p>
         <ol class="lbl" id="lbList"></ol>
       </section>
@@ -554,6 +554,7 @@ const lbOn=()=>!!(LB.url&&LB.key);
 function lbHead(extra){const h={apikey:LB.key,'Content-Type':'application/json',...extra};if(LB.key.startsWith('eyJ'))h.Authorization='Bearer '+LB.key;return h}
 async function lbFetch(path,opt={}){const r=await fetch(LB.url.replace(/\/$/,'')+'/rest/v1/'+path,{...opt,headers:lbHead(opt.headers)});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));return r}
 const lbMsg=t=>{$('#lbMsg').textContent=t};
+let lbWarned=false;
 async function lbLoad(myId){
   const list=$('#lbList');
   try{
@@ -568,15 +569,17 @@ async function lbLoad(myId){
 function lbShow(){
   const box=$('#lb');box.hidden=!lbOn();if(!lbOn())return;
   const f=$('#lbForm');f.hidden=false;$('#lbBtn').disabled=false;
-  try{$('#lbName').value=localStorage.getItem('twd-name')||''}catch(e){}
-  lbMsg(S.score>0?'Trag dich mit deinen Punkten ein:':'');if(!(S.score>0))f.hidden=true;
+  lbWarned=false;try{$('#lbName').value=localStorage.getItem('twd-nick')||''}catch(e){}
+  lbMsg(S.score>0?'Trag dich mit deinem Spitznamen ein (bitte keinen vollen Namen, die Liste ist für alle sichtbar):':'');if(!(S.score>0))f.hidden=true;
   $('#lbList').innerHTML='';lbLoad();
 }
 $('#lbForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!lbOn()||S.posted)return;
-  const name=$('#lbName').value.replace(/\s+/g,' ').trim().slice(0,20);
-  if(!name){lbMsg('Bitte erst einen Namen eingeben.');$('#lbName').focus();return}
-  try{localStorage.setItem('twd-name',name)}catch(_){}
+  const name=$('#lbName').value.replace(/\s+/g,' ').trim().slice(0,16);
+  if(!name){lbMsg('Bitte erst einen Spitznamen eingeben.');$('#lbName').focus();return}
+  // Sieht es nach Vor- und Nachname aus, einmal freundlich nachfragen
+  if(!lbWarned&&/^\p{Lu}\p{Ll}+(\s+\p{Lu}\p{Ll}+)+$/u.test(name)){lbWarned=true;lbMsg('Ist das dein voller Name? Nimm lieber nur einen Spitznamen. Oder tipp nochmal auf Eintragen.');$('#lbName').focus();return}
+  try{localStorage.setItem('twd-nick',name)}catch(_){}
   $('#lbBtn').disabled=true;lbMsg('Wird eingetragen …');
   try{
     const [row]=await (await lbFetch('scores?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({name,score:S.score,won:S.state==='won'})})).json();
