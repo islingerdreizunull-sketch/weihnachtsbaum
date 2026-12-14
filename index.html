@@ -36,7 +36,8 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 .hero .cat{left:0}
 .hero .dog{right:0}
 .pet svg{display:block;width:100%}
-.card{background:rgba(52,5,12,.88);border-radius:16px;padding:10px 12px;margin:8px -8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.card{position:relative;isolation:isolate;padding:10px 12px;margin:8px -8px 14px}
+.card::before{content:'';position:absolute;inset:-4px;z-index:-1;background:rgba(52,5,12,.9);border-radius:26px;filter:blur(12px);-webkit-filter:blur(12px)}
 .lead{font-size:14px;line-height:1.38;margin:0 0 8px}
 .how{list-style:none;padding:0;margin:0;text-align:left;display:grid;gap:5px;font-size:13px;line-height:1.32}
 .how li{display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:center}
