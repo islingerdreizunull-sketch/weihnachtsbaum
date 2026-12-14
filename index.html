@@ -36,10 +36,11 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 .hero .cat{left:0}
 .hero .dog{right:0}
 .pet svg{display:block;width:100%}
-.lead{font-size:14.5px;line-height:1.4;margin:10px 0 4px}
-.how{list-style:none;padding:0;margin:10px 0 16px;text-align:left;display:grid;gap:7px;font-size:13.5px;line-height:1.35}
-.how li{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center}
-.how svg{width:36px;height:30px;display:block}
+.card{background:rgba(52,5,12,.88);border-radius:16px;padding:10px 12px;margin:8px -8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.lead{font-size:14px;line-height:1.38;margin:0 0 8px}
+.how{list-style:none;padding:0;margin:0;text-align:left;display:grid;gap:5px;font-size:13px;line-height:1.32}
+.how li{display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:center}
+.how svg{width:32px;height:27px;display:block}
 .how b{color:var(--gold)}
 .btn{font:400 24px/1 var(--head);background:var(--gold);color:#4a1a08;border:0;border-radius:999px;padding:16px 40px;min-height:56px;box-shadow:0 6px 0 var(--gold-d);transition:transform .08s,box-shadow .08s}
 .btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--gold-d)}
@@ -187,8 +188,10 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
     <p class="kicker">Weihnachten 2026</p>
     <h1 aria-label="Tom's Weihnachts-Desaster"><span class="tom">Tom's</span><span>Weihnachts-</span><span>Desaster</span></h1>
     <div class="hero" id="hero"><div class="glow"></div><div class="rug"></div><div class="pet cat" id="pCat"></div><div class="pet dog" id="pDog"></div></div>
+    <div class="card">
     <p class="lead">Der Baum steht, die Kartons sind ausgepackt, und in 90&nbsp;Sekunden klingelt die Familie. Nur Katze und Hund haben andere Pläne.</p>
     <ul class="how" id="how"></ul>
+    </div>
     <button class="btn" id="go">Los geht's!</button>
     <p class="foot">Am besten im Hochformat spielen.</p>
   </div>
@@ -715,7 +718,7 @@ $('#toIntro').addEventListener('click',()=>{musicStop(.3);show('intro');$('#intr
 // ---- Intro ----
 // Blinkende Lichter: zufällige Tapetenpunkte (Raster 36 px, Punkte bei 9/9 und 27/27) leuchten abwechselnd auf
 function twinkle(){
-  const el=$('#twinkle'),w=innerWidth,h=innerHeight,C=['#ffd34d','#fff3dc','#ffb347','#9be7a8','#9cc9ff'],out=[];
+  const el=$('#twinkle'),w=innerWidth,h=innerHeight,C=['#ffd34d','#ffcf5a','#ffe08a'],out=[];
   for(let y=0;y<h+36;y+=36)for(let x=0;x<w+36;x+=36)for(const o of[9,27]){
     if(Math.random()>.13)continue;
     out.push(`<i style="left:${x+o}px;top:${y+o}px;--c:${C[Math.floor(Math.random()*C.length)]};--d:${rnd(1.6,3.2).toFixed(2)}s;--l:${(-rnd(0,3.2)).toFixed(2)}s"></i>`);
