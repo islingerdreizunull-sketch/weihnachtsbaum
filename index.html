@@ -565,7 +565,7 @@ stage.addEventListener('pointerdown',e=>{
     g.className='ghost';g.style.width=(k==='ball'?44*.8*sc*1.25:60*sc*1.5)+'px';
     g.innerHTML=k==='ball'?`<svg viewBox="${BALLVB}">${ballIn(c)}</svg>`:`<svg viewBox="-30 -16 60 34">${ICON[k]}</svg>`;
     stage.appendChild(g);h.classList.add('pick');
-    const d={t:'drag',k,c,g,b:h};P.set(e.pointerId,d);moveGhost(d,e);renderHints(k);return;
+    const d={t:'drag',k,c,g,b:h,tr:[[e.clientX,e.clientY,performance.now()]]};P.set(e.pointerId,d);moveGhost(d,e);renderHints(k);return;
   }
   if(h=t.closest('.plug')){
     if(!ready()){pop(burning()?'Erst das Feuer löschen!':S.shards.length?'Erst die Scherben fegen!':'Erst fertig schmücken!',Math.min(S.px,W*.7),S.py-40);return}
@@ -574,7 +574,7 @@ stage.addEventListener('pointerdown',e=>{
 });
 stage.addEventListener('pointermove',e=>{
   const d=P.get(e.pointerId);if(!d)return;
-  if(d.t==='drag')moveGhost(d,e);
+  if(d.t==='drag'){moveGhost(d,e);d.tr.push([e.clientX,e.clientY,performance.now()]);if(d.tr.length>12)d.tr.shift()}
   else if(d.t==='sw'){showBroom(e);sweep(d.s,Math.hypot(e.clientX-d.x,e.clientY-d.y));d.x=e.clientX;d.y=e.clientY}
   else if(d.t==='plug'){[S.px,S.py]=stagePt(e);posPlug()}
   else if(d.t==='ext'&&S.fire&&S.fire.hold){S.fire.hold=stagePt(e);moveExt()}
@@ -590,11 +590,20 @@ stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up
 function cancelPointers(){for(const d of P.values()){if(d.g){d.g.remove();d.b.classList.remove('pick')}}P.clear();broom.style.display='none';renderHints(null);
   hissOff();ext.style.display='none';giver.classList.remove('in','offer');if(S&&S.fire)S.fire.hold=null}
 
+// Genau schmücken: Kugel nur nah an einem freien Platz, Lametta/Lichter nur nah an der gestrichelten Linie.
+// Wer den Schmuck schwungvoll hochschnippt, statt ihn abzulegen, trifft nicht.
+const SNAP_BALL=20,SNAP_LINE=22,FLICK=.9; // Toleranz in Baum-Einheiten (300 x 400), max. Tempo beim Loslassen in px/ms
+function flicked(d,e){
+  const now=performance.now();let o=d.tr[0];for(const q of d.tr)if(now-q[2]<=90){o=q;break}
+  const dt=now-o[2];return dt>8&&Math.hypot(e.clientX-o[0],e.clientY-o[1])/dt>FLICK;
+}
 function place(d,e){
-  const p=toSvg(e.clientX,e.clientY-OFF),on=onTree(p);let i=-1;
-  if(d.k==='ball'){let best=1e9;SLOTS.forEach(([x,y],j)=>{if(S.balls[j])return;const q=Math.hypot(x-p.x,y-p.y);if(q<best){best=q;i=j}});if(!on&&best>30)i=-1;if(i>=0)S.balls[i]=d.c}
-  else if(on){const st=d.k==='tinsel'?S.tinsel:S.lights,M=d.k==='tinsel'?TMID:LMID;let best=1e9;M.forEach((m,j)=>{if(st[j])return;const q=Math.abs(m-p.y);if(q<best){best=q;i=j}});if(i>=0)st[i]=1}
-  if(i<0)return;
+  const p=toSvg(e.clientX,e.clientY-OFF),on=onTree(p),[mx,my]=stagePt(e);let i=-1;
+  if(!on&&!(d.k==='ball'))return;
+  if(flicked(d,e)){if(on)pop('Zu schwungvoll!',mx,my-OFF-10);return}
+  if(d.k==='ball'){let best=1e9;SLOTS.forEach(([x,y],j)=>{if(S.balls[j])return;const q=Math.hypot(x-p.x,y-p.y);if(q<best){best=q;i=j}});if(best>SNAP_BALL)i=-1;if(i>=0)S.balls[i]=d.c}
+  else{const st=d.k==='tinsel'?S.tinsel:S.lights,M=d.k==='tinsel'?TMID:LMID;let best=1e9;M.forEach((m,j)=>{if(st[j])return;const q=Math.abs(m-p.y);if(q<best){best=q;i=j}});if(best>SNAP_LINE)i=-1;if(i>=0)st[i]=1}
+  if(i<0){if(on)pop('Daneben!',mx,my-OFF-10);return}
   S.score+=10;renderTree(tree,S);renderBoxes();
   if(d.k==='lights')fireArm(i);
   const[x,y]=d.k==='ball'?toStage(...SLOTS[i]):toStage(150,d.k==='tinsel'?TMID[i]:LMID[i]);pop('+10',x,y-10);
