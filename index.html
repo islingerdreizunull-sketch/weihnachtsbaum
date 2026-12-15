@@ -37,6 +37,7 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 .hero .rug{position:absolute;left:10%;right:10%;bottom:-4%;height:20%;background:var(--wall-d);border-radius:50%}
 .hero .tree{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .hero .pet{position:absolute;bottom:-2%;width:26%;max-width:120px;z-index:2}
+.hero .spiral{position:absolute;left:-20%;top:-20%;width:140%;height:140%;z-index:3;pointer-events:none}
 .hero .cat{left:6%}
 .hero .dog{right:6%}
 .pet svg{display:block;width:100%}
@@ -761,6 +762,43 @@ $('#how').innerHTML=[
   [ART.broom,'<b>Wischen:</b> Scherben auffegen, sonst bleibt der Stecker draußen.'],
   [ART.plug,'<b>Einstecken:</b> Zum Schluss den Stecker in die Steckdose, dann leuchtet der Baum.']
 ].map(([i,t])=>`<li>${i}<span>${t}</span></li>`).join('');
+
+// Goldene Sternen-Spirale: 2 s nach dem Aufruf windet sich ein Band aus Sternen von unten um den Baum nach oben
+// und löst sich an der Spitze in einer Sternenwolke auf (läuft einmal).
+function starSpiral(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const hero=$('#hero'),cv=document.createElement('canvas');cv.className='spiral';hero.appendChild(cv);
+  const ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
+  let W,H;
+  function size(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr}
+  // Baum-Koordinaten (SVG 300 x 400) -> Canvas-Pixel
+  function map(x,y){const m=it.getScreenCTM(),r=cv.getBoundingClientRect();return[m.a*x+m.e-r.left,m.d*y+m.f-r.top,m.a]}
+  size();addEventListener('resize',size);
+  const N=150,EMIT=1.8,LIFE=2.6,TURNS=2.6,COL=['#ffd34d','#ffe08a','#f4c24f','#fff3c4'],P=[];
+  for(let i=0;i<N;i++)P.push({t0:i/N*EMIT+Math.random()*.04,life:LIFE*(.9+Math.random()*.2),a0:(Math.random()-.5)*.6,rj:.88+Math.random()*.24,
+    s:2.2+Math.random()*Math.random()*7,c:COL[i%4],rot:Math.random()*6.3,spin:(Math.random()-.5)*6,bx:(Math.random()-.5)*2,by:-.3-Math.random(),tw:Math.random()*6.3});
+  function star(x,y,r,rot){ctx.beginPath();for(let k=0;k<10;k++){const q=k%2?r*.42:r,a=rot+k*Math.PI/5;ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}ctx.closePath();ctx.fill()}
+  let t0=null;
+  function frame(ts){
+    if(!$('#intro').classList.contains('on')||!it.getScreenCTM()){cv.remove();return}
+    if(t0===null)t0=ts;const T=(ts-t0)/1000;
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter';
+    let alive=0;
+    for(const p of P){
+      const u=(T-p.t0)/p.life;if(u<0){alive++;continue}if(u>1)continue;alive++;
+      const e=u<.82?u/.82:1, y=335-315*Math.pow(e,.92), half=(125*(1-e)+8)*p.rj, ang=p.a0+e*TURNS*Math.PI*2;
+      let x=150+Math.cos(ang)*half, depth=Math.sin(ang), yy=y+depth*6;
+      let a=Math.min(1,u*8)*(depth<0?.45:1), sc=.8+.35*depth;
+      if(u>.82){const b=(u-.82)/.18;x+=p.bx*60*b;yy+=p.by*55*b-10*b;a*=1-b*b;sc*=1+.4*b} // Auflösen an der Spitze
+      const[cx,cy,k]=map(x,yy),r=p.s*sc*(.85+.15*Math.sin(T*9+p.tw));
+      ctx.globalAlpha=a;ctx.fillStyle=p.c;ctx.shadowColor='#ffcf5a';ctx.shadowBlur=10;
+      star(cx,cy,r,p.rot+T*p.spin);
+    }
+    if(alive)requestAnimationFrame(frame);else cv.remove();
+  }
+  requestAnimationFrame(frame);
+}
+setTimeout(starSpiral,2000);
 }
 </script>
 </body>
