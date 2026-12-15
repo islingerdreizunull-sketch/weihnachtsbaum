@@ -9,10 +9,14 @@
 <link rel="preload" href="img/baum.webp" as="image">
 <link rel="preload" href="img/kugeln.webp" as="image">
 <link rel="preload" href="fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/berkshire-swash.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Montserrat;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/montserrat.woff2) format('woff2')}
+@font-face{font-family:'Berkshire Swash';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/berkshire-swash.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/source-sans-3.woff2) format('woff2')}
 @font-face{font-family:'Lilita One';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/lilita-one.woff2) format('woff2')}
-:root{color-scheme:light;--wall:#a11d2c;--wall-d:#6e121c;--floor:#6e4126;--floor-d:#5a331c;--gold:#f4c24f;--gold-d:#b98a22;--cream:#fff3dc;--head:'Lilita One',Montserrat,system-ui,sans-serif;--body:Montserrat,system-ui,sans-serif}
+:root{color-scheme:light;--wall:#a11d2c;--wall-d:#6e121c;--floor:#6e4126;--floor-d:#5a331c;--gold:#f4c24f;--gold-d:#b98a22;--cream:#fff3dc;--head:'Lilita One',Montserrat,system-ui,sans-serif;--body:Montserrat,system-ui,sans-serif;--title:'Berkshire Swash',Georgia,serif;--text:'Source Sans 3',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--wall-d);color:var(--cream);font:500 15px/1.45 var(--body);overscroll-behavior:none}
 button{font:inherit;cursor:pointer}
@@ -25,7 +29,7 @@ button:focus:not(:focus-visible){outline:none}
 #intro{overflow-y:auto;-webkit-overflow-scrolling:touch}
 .in{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));text-align:center}
 .kicker{font-weight:700;font-size:13px;letter-spacing:.04em;color:#ffd9a0;margin:0}
-h1{font:400 clamp(40px,12.5vw,60px)/.98 var(--head);color:var(--gold);margin:2px 0 0;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+h1{font:400 clamp(40px,12.5vw,60px)/1 var(--title);color:var(--gold);margin:2px 0 0;text-shadow:0 3px 0 rgba(0,0,0,.25)}
 h1 span{display:block}
 h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 .hero{position:relative;height:min(21vh,208px);margin:8px auto 4px}
@@ -38,13 +42,15 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 .pet svg{display:block;width:100%}
 .card{position:relative;isolation:isolate;padding:12px 12px 10px;margin:20px -8px 14px}
 .card::before{content:'';position:absolute;inset:-4px;z-index:-1;background:rgba(52,5,12,.9);border-radius:26px;filter:blur(12px);-webkit-filter:blur(12px)}
-.lead{font-size:14px;line-height:1.38;margin:0 0 16px}
-.how{list-style:none;padding:0;margin:0;text-align:left;display:grid;gap:5px;font-size:13px;line-height:1.32}
+.lead{font-size:15.5px;line-height:1.38;margin:0 0 16px}
+.card{font-family:var(--text);font-weight:400;color:rgba(255,243,220,.92)}
+.card .lead{text-wrap:balance}.card .how span{text-wrap:pretty}
+.how{list-style:none;padding:0;margin:0;text-align:left;display:grid;gap:6px;font-size:14.5px;line-height:1.3}
 .how li{display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:center}
 .how svg{width:32px;height:27px;display:block}
 .how b{color:var(--gold)}
 .lead b{font-weight:800}
-.howto{font-weight:800;font-size:14px;color:var(--gold);text-align:left;margin:0 0 8px}
+.howto{font-weight:700;font-size:15px;letter-spacing:.02em;color:var(--gold);text-align:left;margin:0 0 8px}
 .btn{font:400 24px/1 var(--head);background:var(--gold);color:#4a1a08;border:0;border-radius:999px;padding:16px 40px;min-height:56px;box-shadow:0 6px 0 var(--gold-d);transition:transform .08s,box-shadow .08s}
 .btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--gold-d)}
 .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -149,7 +155,7 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 .end.on{display:block;animation:fade .5s}
 @keyframes fade{from{opacity:0}}
 .endin{max-width:30em;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
-.end h2{font:400 clamp(28px,8vw,40px)/1.05 var(--head);color:var(--gold);margin:0;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.end h2{font:400 clamp(30px,8.6vw,42px)/1.05 var(--title);color:var(--gold);margin:0;text-shadow:0 3px 0 rgba(0,0,0,.3)}
 .eImg{display:block;flex:1 1 0;min-height:80px;max-height:28vh;width:100%;object-fit:contain;margin:6px auto 0;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
 .score{margin:4px 0 0;display:flex;justify-content:center;align-items:baseline;gap:10px}
 .score b{display:block;font:400 clamp(50px,15vw,72px)/.95 var(--head);color:var(--gold);text-shadow:0 5px 0 rgba(0,0,0,.3)}
