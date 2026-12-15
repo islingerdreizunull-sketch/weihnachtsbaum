@@ -662,6 +662,8 @@ function end(won,left){
   let best=0;try{best=+localStorage.getItem('twd-best')||0;if(S.score>best)localStorage.setItem('twd-best',S.score)}catch(e){}
   const rec=S.score>best&&best>0;
   $('#eT').textContent=won?'Der Baum leuchtet!':'Desaster!';
+  const ei=$('.eImg');ei.src=won?'img/endbild.webp':'img/endbild-desaster.webp';
+  ei.alt=won?'Katze und Hund sitzen vor dem geschmückten Weihnachtsbaum':'Katze und Hund grinsen vor dem halb geschmückten Baum, überall liegen Scherben, Lametta und Lichterketten';
   $('#eS').textContent=won
     ?`Geschafft, mit ${left} Sekunden Reserve${rec?' und neuem Rekord':''}! Der Baum ist geschmückt, das Fest kann beginnen.`
     :'Die Zeit ist um, der Baum steht noch im Dunkeln. Versuch es gleich nochmal!';
@@ -717,7 +719,7 @@ $('#lbForm').addEventListener('submit',async e=>{
 function countUp(el,to){const t0=performance.now(),d=1100;el.textContent='0';(function f(t){const p=Math.min(1,(t-t0)/d);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)}
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);if(id!=='game')run=false}
 function start(){
-  new Image().src='img/endbild.webp';audioInit();show('game');endEl.classList.remove('on');
+  new Image().src='img/endbild.webp';new Image().src='img/endbild-desaster.webp';audioInit();show('game');endEl.classList.remove('on');
   stage.querySelectorAll('.animal,.shard,.fall,.ghost,.pop,.spz,.spark').forEach(n=>n.remove());
   P.clear();broom.style.display='none';hissOff();ext.style.display='none';giver.className='giver';gF.innerHTML='';
   S={id:Math.random(),t:TIME,e:0,score:0,balls:Array(8).fill(null),tinsel:[0,0,0],lights:[0,0],shards:[],animals:[],spawnIn:6,kind:Math.random()<.5?'cat':'dog',shoo:0,swept:0,broken:0,plugged:false,fire:null,dead:[],fires:0,state:'play',hint:'',ls:-1,lsc:-1};
