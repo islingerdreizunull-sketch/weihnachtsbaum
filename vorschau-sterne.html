@@ -800,36 +800,45 @@ function starSpiral(){
   requestAnimationFrame(frame);
 }
 
-// VORSCHAU: Sternenwolke zieht in einer Welle zwischen "Weihnachts-" und "Desaster" hindurch und verschwindet
+// VORSCHAU: Eine in sich wirbelnde Sternenwolke fliegt in leichter Sinuswelle zwischen "Weihnachts-" und "Desaster" hindurch
 function starWave(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const box=$('#intro .in'),h1=$('#intro h1'),sp=h1.querySelectorAll('span'),l1=sp[1],l2=sp[2];
   const cv=document.createElement('canvas');cv.style.cssText='position:absolute;pointer-events:none;z-index:2';box.appendChild(cv);
-  const ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
+  const ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1),R=Math.random;
   let W,H,gy,fs;
   function size(){const b=box.getBoundingClientRect(),h=h1.getBoundingClientRect(),a=l1.getBoundingClientRect(),c=l2.getBoundingClientRect();
-    fs=parseFloat(getComputedStyle(h1).fontSize);
-    cv.style.left=(-b.left)+'px';cv.style.width=innerWidth+'px';cv.style.top=(h.top-b.top-fs*.4)+'px';W=innerWidth;H=h.height+fs*.8;cv.style.height=H+'px';
-    cv.width=W*dpr;cv.height=H*dpr;gy=((a.bottom+c.top)/2-(h.top-fs*.4))+fs*.06}
+    fs=parseFloat(getComputedStyle(h1).fontSize);const top=h.top-fs*.6;
+    cv.style.left=(-b.left)+'px';cv.style.width=innerWidth+'px';cv.style.top=(top-b.top)+'px';W=innerWidth;H=h.height+fs*1.2;cv.style.height=H+'px';
+    cv.width=W*dpr;cv.height=H*dpr;gy=(a.bottom+c.top)/2-top+fs*.06}
   size();
-  const N=90,DUR=3.2,COL=['#ffd34d','#ffe08a','#f4c24f','#fff3c4'],P=[];
-  for(let i=0;i<N;i++)P.push({lag:Math.random()*.55,dy:(Math.random()-.5)*.22,dx:(Math.random()-.5)*14,s:1.4+Math.random()*Math.random()*5.5,c:COL[i%4],rot:Math.random()*6.3,spin:(Math.random()-.5)*6,tw:Math.random()*6.3});
+  const DUR=3.6,COL=['#ffd34d','#ffe08a','#f4c24f','#fff3c4','#ffffff'],CR=fs*.72;
+  // Wolke: jeder Stern kreist mit eigenem Radius, Tempo, Richtung und eigener Bahnneigung um den Wolkenmittelpunkt
+  const P=[];for(let i=0;i<120;i++){const dir=R()<.5?-1:1;P.push({r:CR*(.12+Math.pow(R(),.6)*.95),th:R()*6.3,w:dir*(1.5+R()*5.5),squash:.25+R()*.75,tilt:R()*6.3,
+    wob:R()*6.3,wobw:2+R()*5,wobr:fs*(.02+R()*.08),s:1.5+R()*R()*6.5,c:COL[i%5],rot:R()*6.3,spin:(R()-.5)*8,tw:R()*6.3})}
+  const D=[]; // zurückbleibender Sternenstaub
   function star(x,y,r,rot){ctx.beginPath();for(let k=0;k<10;k++){const q=k%2?r*.42:r,a=rot+k*Math.PI/5;ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}ctx.closePath();ctx.fill()}
-  let t0=null;
+  let t0=null,last=0;
   function frame(ts){
     if(!$('#intro').classList.contains('on')){cv.remove();return}
-    if(t0===null)t0=ts;const T=(ts-t0)/1000;
+    if(t0===null)t0=last=ts;const T=(ts-t0)/1000,dt=Math.min(.05,(ts-last)/1000);last=ts;
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter';ctx.shadowColor='#ffcf5a';ctx.shadowBlur=9;
-    let alive=0;
-    for(const p of P){
-      const u=(T/DUR)-p.lag*.35;if(u<0){alive++;continue}if(u>1)continue;alive++;
-      const x=-.08*W+u*1.16*W+p.dx, wave=Math.sin(u*Math.PI*3.2-T*1.5)*fs*.16;
-      const y=gy+wave+p.dy*fs;
-      const a=Math.min(1,u*6)*Math.min(1,(1-u)*5)*(1-p.lag*.9);
-      ctx.globalAlpha=Math.max(0,a);ctx.fillStyle=p.c;
-      star(x,y,p.s*(.85+.15*Math.sin(T*9+p.tw)),p.rot+T*p.spin);
+    const u=Math.min(1,T/DUR);
+    const ux=u*.15+((1-Math.cos(u*Math.PI))/2)*.85;           // leicht beschleunigen/abbremsen
+    const cx=-.18*W+ux*1.36*W, cy=gy+Math.sin(ux*Math.PI*2.4)*fs*.2;
+    const fade=Math.min(1,u*7)*Math.min(1,(1-u)*6), breathe=1+.12*Math.sin(T*3.1);
+    if(u<1)for(const p of P){
+      const th=p.th+p.w*T, ox=Math.cos(th)*p.r*breathe, oy=Math.sin(th)*p.r*p.squash*breathe;
+      const ct=Math.cos(p.tilt),st=Math.sin(p.tilt);
+      const x=cx+ox*ct-oy*st+Math.sin(T*p.wobw+p.wob)*p.wobr, y=cy+(ox*st+oy*ct)*.55+Math.cos(T*p.wobw+p.wob)*p.wobr;
+      const depth=Math.sin(th), sc=.75+.35*depth;
+      ctx.globalAlpha=fade*(depth<0?.55:1);ctx.fillStyle=p.c;
+      star(x,y,p.s*sc*(.8+.2*Math.sin(T*10+p.tw)),p.rot+T*p.spin);
+      if(R()<dt*2.2)D.push({x,y,vx:(R()-.5)*20,vy:6+R()*18,life:.5+R()*.6,age:0,s:p.s*.6,c:p.c,rot:R()*6.3});
     }
-    if(alive)requestAnimationFrame(frame);else cv.remove();
+    for(const d of D){d.age+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;const k=1-d.age/d.life;if(k<=0)continue;ctx.globalAlpha=k*.8;ctx.fillStyle=d.c;star(d.x,d.y,d.s*(.6+.4*k),d.rot)}
+    for(let i=D.length-1;i>=0;i--)if(D[i].age>=D[i].life)D.splice(i,1);
+    if(u<1||D.length)requestAnimationFrame(frame);else cv.remove();
   }
   requestAnimationFrame(frame);
 }
