@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Tom's Weihnachts-Desaster</title>
 <meta name="claude:search" content="Ein kleines Handyspiel zu Weihnachten: Man zieht Kugeln, Lametta und Lichterketten aus Kartons an einen Weihnachtsbaum, bevor 90 Sekunden ablaufen. Katze und Hund reißen Kugeln herunter; man verscheucht sie per Antippen und wischt die Scherben weg. Zum Schluss kommt der Stecker in die Steckdose und der Baum leuchtet. Cartoon-Geschicklichkeitsspiel mit Intro-Seite, rotem Wohnzimmer und Tannengrün.">
 <link rel="preload" href="fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
@@ -19,7 +19,7 @@
 @font-face{font-family:'Lilita One';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/lilita-one.woff2) format('woff2')}
 :root{color-scheme:light;--wall:#a11d2c;--wall-d:#6e121c;--floor:#6e4126;--floor-d:#5a331c;--gold:#f4c24f;--gold-d:#b98a22;--cream:#fff3dc;--head:'Lilita One',Montserrat,system-ui,sans-serif;--body:Montserrat,system-ui,sans-serif;--title:'Berkshire Swash',Georgia,serif;--text:'Source Sans 3',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--wall-d);color:var(--cream);font:500 15px/1.45 var(--body);overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:manipulation;background:var(--wall-d);color:var(--cream);font:500 15px/1.45 var(--body);overscroll-behavior:none}
 button{font:inherit;cursor:pointer}
 button:focus:not(:focus-visible){outline:none}
 .screen{position:fixed;inset:0;display:none}
@@ -57,6 +57,7 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 .btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--gold-d)}
 .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .btn.alt{background:transparent;color:var(--cream);box-shadow:none;border:2px solid rgba(255,243,220,.5);font-size:18px;padding:12px 22px;min-height:48px}
+.ver{font-size:10px;opacity:.45;margin:6px 0 0;letter-spacing:.05em}
 .foot{font-size:12px;opacity:.75;margin:10px 0 0}
 /* Blinkende Lichter im Intro-Hintergrund (sitzen auf den Tapetenpunkten) */
 .twinkle{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
@@ -215,6 +216,7 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
     </div>
     <button class="btn" id="go">Los geht's!</button>
     <p class="foot">Am besten im Hochformat spielen.</p>
+    <p class="ver" id="ver"></p>
   </div>
 </section>
 
@@ -746,6 +748,16 @@ addEventListener('resize',()=>{if($('#game').classList.contains('on'))measure()}
 $('#go').addEventListener('click',start);
 $('#again').addEventListener('click',start);
 $('#toIntro').addEventListener('click',()=>{musicStop(.3);show('intro');$('#intro').scrollTop=0});
+
+// ---- Version (zur Kontrolle, bei jeder Änderung hochzählen) ----
+const VERSION='1.13';$('#ver').textContent='Version '+VERSION;
+
+// ---- Kein Zoom: Pinch- und Doppeltipp-Zoom unterbinden (iOS ignoriert user-scalable=no).
+// Ist die Seite trotzdem schon vergrößert, bleibt Pinchen erlaubt, damit man wieder herauszoomen kann.
+{const zoomed=()=>window.visualViewport&&visualViewport.scale>1.01;
+ for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>{if(!zoomed())e.preventDefault()},{passive:false});
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!zoomed())e.preventDefault()},{passive:false});
+ document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});}
 
 // ---- Intro ----
 // Blinkende Lichter: zufällige Tapetenpunkte (Raster 36 px, Punkte bei 9/9 und 27/27) leuchten abwechselnd auf
