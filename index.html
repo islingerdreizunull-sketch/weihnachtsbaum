@@ -249,7 +249,6 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
     <div class="end" id="end"><div class="endin">
       <h2 id="eT"></h2>
       <p id="eS"></p>
-      <p class="stats" id="eStats"></p>
       <img class="eImg" src="img/endbild.webp" alt="Katze und Hund sitzen vor dem geschmückten Weihnachtsbaum">
       <div class="score"><b id="eP">0</b><span>Punkte</span></div>
       <p class="sig"><span class="sg1">Frohe Weihnachten</span><span class="sg2">Euer Tom<i>✦</i><i>✦</i></span></p>
@@ -684,7 +683,6 @@ function end(won,left){
     ?`Geschafft, mit ${left} Sekunden Reserve${rec?' und neuem Rekord':''}! Der Baum ist geschmückt, das Fest kann beginnen.`
     :'Die Zeit ist um, der Baum steht noch im Dunkeln. Versuch es gleich nochmal!';
   countUp($('#eP'),S.score);
-  $('#eStats').textContent=`${S.swept} Scherben gefegt`+(S.fires?` · ${S.fires}× gelöscht`:'');
   lbShow();endEl.scrollTop=0;endEl.classList.add('on');
 }
 // ---- Bestenliste (Supabase) ----
