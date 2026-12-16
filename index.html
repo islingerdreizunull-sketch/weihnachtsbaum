@@ -676,6 +676,7 @@ function lose(){
   setTimeout(()=>{if(S.id===id)end(false,0)},1300);
 }
 function end(won,left){
+  track(won?'gewonnen':'verloren');
   let best=0;try{best=+localStorage.getItem('twd-best')||0;if(S.score>best)localStorage.setItem('twd-best',S.score)}catch(e){}
   const rec=S.score>best&&best>0;
   $('#eT').textContent=won?'Der Baum leuchtet!':'Desaster!';
@@ -693,6 +694,12 @@ function end(won,left){
 // Leer gelassen: Die Bestenliste wird nicht angezeigt.
 const LB={url:'https://tbssasoxgjiitptpnhil.supabase.co',key:'sb_publishable_JoRs5LKeuDgzPrTN9dTY0w_UWSMizJH'};
 const lbOn=()=>!!(LB.url&&LB.key);
+// Statistik: zählt nur Ereignis + Zeitpunkt (keine IP, keine Kennung). Auf eigenen Geräten abschaltbar über stats.html.
+function track(kind){
+  try{if(localStorage.getItem('twd-notrack'))return}catch(e){}
+  if(!lbOn()||/^(localhost|127\.)/.test(location.hostname))return;
+  fetch(LB.url.replace(/\/$/,'')+'/rest/v1/visits',{method:'POST',keepalive:true,headers:lbHead({Prefer:'return=minimal'}),body:JSON.stringify({kind})}).catch(()=>{});
+}
 function lbHead(extra){const h={apikey:LB.key,'Content-Type':'application/json',...extra};if(LB.key.startsWith('eyJ'))h.Authorization='Bearer '+LB.key;return h}
 async function lbFetch(path,opt={}){const r=await fetch(LB.url.replace(/\/$/,'')+'/rest/v1/'+path,{...opt,headers:lbHead(opt.headers)});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));return r}
 const lbMsg=t=>{$('#lbMsg').textContent=t};
@@ -735,6 +742,7 @@ $('#lbForm').addEventListener('submit',async e=>{
 function countUp(el,to){const t0=performance.now(),d=1100;el.textContent='0';(function f(t){const p=Math.min(1,(t-t0)/d);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)}
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);if(id!=='game')run=false}
 function start(){
+  track('start');
   new Image().src='img/endbild.webp';new Image().src='img/endbild-desaster.webp';audioInit();show('game');endEl.classList.remove('on');
   stage.querySelectorAll('.animal,.shard,.fall,.ghost,.pop,.spz,.spark').forEach(n=>n.remove());
   P.clear();broom.style.display='none';hissOff();ext.style.display='none';giver.className='giver';gF.innerHTML='';
@@ -750,7 +758,8 @@ $('#again').addEventListener('click',start);
 $('#toIntro').addEventListener('click',()=>{musicStop(.3);show('intro');$('#intro').scrollTop=0});
 
 // ---- Version (zur Kontrolle, bei jeder Änderung hochzählen) ----
-const VERSION='1.13';$('#ver').textContent='Version '+VERSION;
+const VERSION='1.14';$('#ver').textContent='Version '+VERSION;
+track('aufruf');
 
 // ---- Kein Zoom: Pinch- und Doppeltipp-Zoom unterbinden (iOS ignoriert user-scalable=no).
 // Ist die Seite trotzdem schon vergrößert, bleibt Pinchen erlaubt, damit man wieder herauszoomen kann.

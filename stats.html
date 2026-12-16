@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Stats – Tom's Weihnachts-Desaster</title>
+<style>
+@font-face{font-family:Montserrat;font-weight:100 900;font-display:swap;src:url(fonts/montserrat.woff2) format('woff2')}
+@font-face{font-family:'Lilita One';font-display:swap;src:url(fonts/lilita-one.woff2) format('woff2')}
+@font-face{font-family:'Berkshire Swash';font-display:swap;src:url(fonts/berkshire-swash.woff2) format('woff2')}
+:root{--gold:#f4c24f;--cream:#fff3dc;--panel:rgba(0,0,0,.25)}
+*{box-sizing:border-box}
+html{background:#4a0a14}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 700px at 50% 0%,#8e1a29,#4a0a14 75%) no-repeat #4a0a14;color:var(--cream);font:500 15px/1.45 Montserrat,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+h1{font:400 clamp(30px,8vw,42px)/1.05 'Berkshire Swash',Georgia,serif;color:var(--gold);margin:0;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.sub{text-align:center;font-size:13px;opacity:.75;margin:4px 0 18px}
+h2{font:400 22px/1.1 'Lilita One',sans-serif;color:var(--gold);margin:26px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.card{background:var(--panel);border-radius:16px;padding:12px 10px;text-align:center}
+.card b{display:block;font:400 clamp(28px,8vw,40px)/1 'Lilita One',sans-serif;color:var(--gold)}
+.card span{display:block;font-size:12px;opacity:.8;margin-top:4px;line-height:1.25}
+.chart{background:var(--panel);border-radius:16px;padding:14px 10px 8px}
+.bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:140px}
+.bar{position:relative;background:var(--gold);border-radius:5px 5px 2px 2px;min-height:2px}
+.bar i{position:absolute;left:0;right:0;top:-17px;font:700 10px/1 Montserrat;font-style:normal;text-align:center;opacity:.85}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin-top:6px;font-size:9.5px;opacity:.7;text-align:center}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:16px;overflow:hidden;font-size:14px}
+th,td{padding:8px 10px;text-align:left}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.7;font-weight:700}
+tr+tr td{border-top:1px solid rgba(255,243,220,.08)}
+td.r,th.r{text-align:right}
+td.n{font-weight:700}
+td.p{font:400 18px/1 'Lilita One',sans-serif;color:var(--gold)}
+.msg{background:rgba(255,211,77,.12);border:1px solid rgba(255,211,77,.4);border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:26px;font-size:13.5px}
+button{font:400 18px/1 'Lilita One',sans-serif;background:var(--gold);color:#4a1a08;border:0;border-radius:999px;padding:11px 22px;box-shadow:0 4px 0 #b98a22;cursor:pointer}
+label{display:flex;gap:8px;align-items:center;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}
+a{color:var(--gold)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Stats</h1>
+  <p class="sub" id="sub">Tom's Weihnachts-Desaster</p>
+
+  <div id="err"></div>
+
+  <h2>Aufrufe</h2>
+  <div class="cards">
+    <div class="card"><b id="sA">–</b><span>gesamt</span></div>
+    <div class="card"><b id="sW">–</b><span>letzte 7 Tage</span></div>
+    <div class="card"><b id="sH">–</b><span>heute</span></div>
+  </div>
+
+  <h2>Spiele</h2>
+  <div class="cards">
+    <div class="card"><b id="sS">–</b><span>gestartet</span></div>
+    <div class="card"><b id="sG">–</b><span>gewonnen</span></div>
+    <div class="card"><b id="sV">–</b><span>Zeit abgelaufen</span></div>
+  </div>
+
+  <h2>Aufrufe pro Tag (14 Tage)</h2>
+  <div class="chart"><div class="bars" id="bars"></div><div class="days" id="days"></div></div>
+
+  <h2 id="lbH">Bestenliste</h2>
+  <table><thead><tr><th class="r">#</th><th>Name</th><th class="r">Punkte</th><th>Ergebnis</th><th class="r">Datum</th></tr></thead><tbody id="lb"><tr><td colspan="5">Lädt …</td></tr></tbody></table>
+
+  <div class="row">
+    <label><input type="checkbox" id="nt"> Aufrufe von diesem Gerät nicht mitzählen</label>
+    <button id="reload">Aktualisieren</button>
+  </div>
+  <p class="sub" style="margin-top:18px"><a href="./">Zum Spiel</a></p>
+</main>
+<script>
+{
+const LB={url:'https://tbssasoxgjiitptpnhil.supabase.co',key:'sb_publishable_JoRs5LKeuDgzPrTN9dTY0w_UWSMizJH'};
+const $=s=>document.querySelector(s);
+function head(){const h={apikey:LB.key,'Content-Type':'application/json'};if(LB.key.startsWith('eyJ'))h.Authorization='Bearer '+LB.key;return h}
+async function api(path,opt={}){const r=await fetch(LB.url+'/rest/v1/'+path,{...opt,headers:head()});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,160));return r.json()}
+const fmt=n=>Number(n||0).toLocaleString('de-DE');
+const dt=s=>new Date(s).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function msg(t){const d=document.createElement('div');d.className='msg';d.textContent=t;$('#err').appendChild(d)}
+
+async function loadStats(){
+  try{
+    const s=await api('rpc/visit_stats',{method:'POST',body:'{}'});
+    $('#sA').textContent=fmt(s.aufrufe);$('#sW').textContent=fmt(s.woche);$('#sH').textContent=fmt(s.heute);
+    $('#sS').textContent=fmt(s.starts);$('#sG').textContent=fmt(s.gewonnen);$('#sV').textContent=fmt(s.verloren);
+    if(s.seit)$('#sub').textContent='Gezählt seit '+new Date(s.seit).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+    const t=s.tage||[],max=Math.max(1,...t.map(d=>d.aufrufe));
+    $('#bars').innerHTML=t.map(d=>`<div class="bar" style="height:${Math.max(1.5,d.aufrufe/max*100)}%" title="${d.aufrufe} Aufrufe, ${d.starts} Spiele"><i>${d.aufrufe||''}</i></div>`).join('');
+    $('#days').innerHTML=t.map(d=>{const x=new Date(d.tag+'T12:00');return`<span>${x.getDate()}.${x.getMonth()+1}.</span>`}).join('');
+  }catch(e){console.warn(e);msg(/404|PGRST202|function/i.test(e.message)
+    ?'Die Zählung ist noch nicht eingerichtet: Bitte den Abschnitt „Statistik“ aus supabase.sql einmal im Supabase-SQL-Editor ausführen.'
+    :'Die Aufrufzahlen konnten nicht geladen werden ('+e.message+').')}
+}
+async function loadLb(){
+  const tb=$('#lb');
+  try{
+    const rows=await api('scores?select=name,score,won,created_at&order=score.desc,created_at.asc&limit=500');
+    $('#lbH').textContent='Bestenliste ('+rows.length+(rows.length===500?'+':'')+' Einträge)';
+    tb.innerHTML='';
+    if(!rows.length){tb.innerHTML='<tr><td colspan="5">Noch niemand eingetragen.</td></tr>';return}
+    rows.forEach((r,i)=>{const tr=document.createElement('tr');
+      for(const[c,v]of[['r',i+1],['n',r.name],['p r',r.score],['',r.won?'gewonnen':'Zeit um'],['r',dt(r.created_at)]]){const td=document.createElement('td');td.className=c;td.textContent=v;tr.appendChild(td)}
+      tb.appendChild(tr)});
+  }catch(e){console.warn(e);tb.innerHTML='<tr><td colspan="5">Die Bestenliste ist gerade nicht erreichbar.</td></tr>'}
+}
+function load(){$('#err').innerHTML='';loadStats();loadLb()}
+
+const nt=$('#nt');
+try{nt.checked=!!localStorage.getItem('twd-notrack')}catch(e){nt.disabled=true}
+nt.addEventListener('change',()=>{try{nt.checked?localStorage.setItem('twd-notrack','1'):localStorage.removeItem('twd-notrack')}catch(e){}});
+$('#reload').addEventListener('click',load);
+load();
+}
+</script>
+</body>
+</html>
