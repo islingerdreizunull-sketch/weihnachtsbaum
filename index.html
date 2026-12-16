@@ -13,6 +13,7 @@
 <link rel="preload" href="fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Montserrat;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/montserrat.woff2) format('woff2')}
+@font-face{font-family:'Dancing Script';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/dancing-script.woff2) format('woff2')}
 @font-face{font-family:'Berkshire Swash';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/berkshire-swash.woff2) format('woff2')}
 @font-face{font-family:'Source Sans 3';font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/source-sans-3.woff2) format('woff2')}
 @font-face{font-family:'Lilita One';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/lilita-one.woff2) format('woff2')}
@@ -164,7 +165,13 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 .end p{margin:0 auto;max-width:30em}
 #eS{font-weight:600;font-size:14.5px;line-height:1.35;margin-top:6px}
 .stats{font-size:12.5px;opacity:.85;margin:3px 0 0}
-.sig{font-weight:800;font-size:19px;line-height:1.3;color:#ffd9a0;margin-top:10px!important}
+.sig{margin-top:12px!important;line-height:1}
+.sg1{display:block;font:400 clamp(28px,8vw,34px)/1.05 var(--title);color:var(--gold);text-shadow:0 0 14px rgba(255,200,80,.5),0 3px 0 rgba(0,0,0,.3)}
+.sg2{display:inline-block;position:relative;font:700 clamp(30px,8.6vw,36px)/1 'Dancing Script',cursive;color:var(--cream);transform:rotate(-6deg);margin:4px 0 4px 22%}
+.sg2 i{position:absolute;font-style:normal;color:#ffd34d;text-shadow:0 0 6px #ffcf5a;animation:sgt 1.6s ease-in-out infinite alternate}
+.sg2 i:first-child{left:-20px;top:-2px;font-size:15px}
+.sg2 i:last-child{right:-16px;top:8px;font-size:11px;animation-delay:-.8s}
+@keyframes sgt{from{opacity:.35;transform:scale(.75)}to{opacity:1;transform:scale(1.1)}}
 .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding-top:10px}
 .row .btn{font-size:20px;padding:10px 26px;min-height:46px}
 .row .btn.alt{font-size:16px;padding:8px 18px;min-height:46px}
@@ -190,7 +197,7 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 
 /* Kleine Handys (z. B. iPhone SE): Endbildschirm noch enger packen */
 @media (max-height:620px){.eImg{min-height:50px}.end h2{font-size:26px}.score b{font-size:44px}#eS{font-size:13px;margin-top:3px}.sig{font-size:13px;margin-top:5px!important}.lb{margin-top:6px;padding:8px 10px}.lb h3{font-size:17px;margin-bottom:6px}.lbl li{padding:2px 10px;font-size:13px}.lbl{gap:1px}.row{padding-top:6px}}
-@media (prefers-reduced-motion:reduce){.fire .fl1,.fire .fl2,.giver.in.offer svg,.animal .sp,.tw.shake,.tree.lit .bulb,.plug.ready,.socket.ready::after,.pill.warn,.giver.in.offer::before{animation:none!important}.giver.in.offer:not(.empty)::before{opacity:.8}.twinkle i{animation:none;opacity:.5}}
+@media (prefers-reduced-motion:reduce){.fire .fl1,.fire .fl2,.giver.in.offer svg,.animal .sp,.tw.shake,.tree.lit .bulb,.plug.ready,.socket.ready::after,.sg2 i,.pill.warn,.giver.in.offer::before{animation:none!important}.giver.in.offer:not(.empty)::before{opacity:.8}.twinkle i{animation:none;opacity:.5}}
 </style>
 </head>
 <body>
@@ -245,7 +252,7 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
       <p class="stats" id="eStats"></p>
       <img class="eImg" src="img/endbild.webp" alt="Katze und Hund sitzen vor dem geschmückten Weihnachtsbaum">
       <div class="score"><b id="eP">0</b><span>Punkte</span></div>
-      <p class="sig">Frohe Weihnachten<br>Euer Tom</p>
+      <p class="sig"><span class="sg1">Frohe Weihnachten</span><span class="sg2">Euer Tom<i>✦</i><i>✦</i></span></p>
       <section class="lb" id="lb" hidden aria-labelledby="lbH">
         <h3 id="lbH">Bestenliste</h3>
         <form class="lbf" id="lbForm" autocomplete="off"><label class="vh" for="lbName">Dein Spitzname</label><input id="lbName" maxlength="5" placeholder="Spitzname (5 Zeichen)" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn" id="lbBtn">Eintragen</button></form>
