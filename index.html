@@ -602,7 +602,7 @@ function cancelPointers(){for(const d of P.values()){if(d.g){d.g.remove();d.b.cl
 
 // Genau schmücken: Kugel nur nah an einem freien Platz, Lametta/Lichter nur nah an der gestrichelten Linie.
 // Wer den Schmuck schwungvoll hochschnippt, statt ihn abzulegen, trifft nicht.
-const SNAP_BALL=20,SNAP_LINE=22,FLICK=.9; // Toleranz in Baum-Einheiten (300 x 400), max. Tempo beim Loslassen in px/ms
+const SNAP_BALL=20,SNAP_LINE=22,SNAP_LIGHTS=32,FLICK=.9; // Toleranz in Baum-Einheiten (300 x 400), max. Tempo beim Loslassen in px/ms
 function flicked(d,e){
   const now=performance.now();let o=d.tr[0];for(const q of d.tr)if(now-q[2]<=90){o=q;break}
   const dt=now-o[2];return dt>8&&Math.hypot(e.clientX-o[0],e.clientY-o[1])/dt>FLICK;
@@ -612,7 +612,9 @@ function place(d,e){
   if(!on&&!(d.k==='ball'))return;
   if(flicked(d,e)){if(on)pop('Zu schwungvoll!',mx,my-OFF-10);return}
   if(d.k==='ball'){let best=1e9;SLOTS.forEach(([x,y],j)=>{if(S.balls[j])return;const q=Math.hypot(x-p.x,y-p.y);if(q<best){best=q;i=j}});if(best>SNAP_BALL)i=-1;if(i>=0)S.balls[i]=d.c}
-  else{const st=d.k==='tinsel'?S.tinsel:S.lights,M=d.k==='tinsel'?TMID:LMID;let best=1e9;M.forEach((m,j)=>{if(st[j])return;const q=Math.abs(m-p.y);if(q<best){best=q;i=j}});if(best>SNAP_LINE)i=-1;if(i>=0)st[i]=1}
+  else if(d.k==='lights'){ // Lichterketten: Abstand zur gestrichelten Kette selbst (nicht nur zur Höhe), mit größerem Fangbereich
+    let best=1e9;BPTS.forEach((pts,j)=>{if(S.lights[j])return;for(const[x,y]of pts){const q=Math.hypot(x-p.x,y-p.y);if(q<best){best=q;i=j}}});if(best>SNAP_LIGHTS)i=-1;if(i>=0)S.lights[i]=1}
+  else{const st=S.tinsel,M=TMID;let best=1e9;M.forEach((m,j)=>{if(st[j])return;const q=Math.abs(m-p.y);if(q<best){best=q;i=j}});if(best>SNAP_LINE)i=-1;if(i>=0)st[i]=1}
   if(i<0){if(on)pop('Daneben!',mx,my-OFF-10);return}
   S.score+=10;renderTree(tree,S);renderBoxes();
   if(d.k==='lights')fireArm(i);
@@ -675,7 +677,7 @@ function end(won,left){
     ?`Geschafft, mit ${left} Sekunden Reserve${rec?' und neuem Rekord':''}! Der Baum ist geschmückt, das Fest kann beginnen.`
     :'Die Zeit ist um, der Baum steht noch im Dunkeln. Versuch es gleich nochmal!';
   countUp($('#eP'),S.score);
-  $('#eStats').textContent=`${S.shoo}× verscheucht · ${S.swept} Scherben gefegt`+(S.fires?` · ${S.fires}× gelöscht`:'');
+  $('#eStats').textContent=`${S.swept} Scherben gefegt`+(S.fires?` · ${S.fires}× gelöscht`:'');
   lbShow();endEl.scrollTop=0;endEl.classList.add('on');
 }
 // ---- Bestenliste (Supabase) ----
