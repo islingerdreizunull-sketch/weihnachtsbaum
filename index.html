@@ -274,7 +274,8 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 <script>
 {
 const $=s=>document.querySelector(s);
-const TIME=90, NEED={ball:8,tinsel:3,lights:2}, OFF=56;
+// Testmodus: ?zeit=5 an die Adresse hängen -> Runde dauert nur 5 s (kein Zählen, kein Bestenlisten-Eintrag)
+const TEST=+new URLSearchParams(location.search).get('zeit')>0, TIME=TEST?Math.min(90,+new URLSearchParams(location.search).get('zeit')):90, NEED={ball:8,tinsel:3,lights:2}, OFF=56;
 // Positionen am Baum (Koordinaten im Baum-SVG, 300 x 400; Baumbild img/baum.webp liegt bei x 26–273, y -2–398)
 const SLOTS=[[140,92],[170,140],[115,160],[190,190],[140,225],[80,280],[220,270],[155,305]];
 const TINSEL=['M112 120Q150 148 188 120','M85 205Q150 246 215 205','M60 290Q150 334 240 290'], TMID=[134,226,312];
@@ -715,6 +716,7 @@ const LB={url:'https://tbssasoxgjiitptpnhil.supabase.co',key:'sb_publishable_JoR
 const lbOn=()=>!!(LB.url&&LB.key);
 // Statistik: zählt nur Ereignis + Zeitpunkt (keine IP, keine Kennung). Auf eigenen Geräten abschaltbar über stats.html.
 function track(kind){
+  if(TEST)return;
   try{if(localStorage.getItem('twd-notrack'))return}catch(e){}
   if(!lbOn()||/^(localhost|127\.)/.test(location.hostname))return;
   fetch(LB.url.replace(/\/$/,'')+'/rest/v1/visits',{method:'POST',keepalive:true,headers:lbHead({Prefer:'return=minimal'}),body:JSON.stringify({kind})}).catch(()=>{});
@@ -738,7 +740,7 @@ function lbShow(){
   const box=$('#lb');box.hidden=!lbOn();if(!lbOn())return;
   const f=$('#lbForm');f.hidden=false;$('#lbBtn').disabled=false;
   lbWarned=false;try{$('#lbName').value=(localStorage.getItem('twd-nick')||'').slice(0,5)}catch(e){}
-  lbMsg(S.score>0?'Trag dich ein, mit einem Spitznamen (max. 5 Zeichen):':'');if(!(S.score>0))f.hidden=true;
+  lbMsg(TEST?'Testmodus: Eintragen ist abgeschaltet.':S.score>0?'Trag dich ein, mit einem Spitznamen (max. 5 Zeichen):':'');if(TEST||!(S.score>0))f.hidden=true;
   $('#lbList').innerHTML='';lbLoad();
 }
 $('#lbForm').addEventListener('submit',async e=>{
@@ -777,7 +779,7 @@ $('#again').addEventListener('click',start);
 $('#toIntro').addEventListener('click',()=>{musicStop(.3);show('intro');$('#intro').scrollTop=0});
 
 // ---- Version (zur Kontrolle, bei jeder Änderung hochzählen) ----
-const VERSION='1.16';$('#ver').textContent='Version '+VERSION;
+const VERSION='1.17';$('#ver').textContent='Version '+VERSION+(TEST?' · Testmodus '+TIME+' s':'');
 track('aufruf');
 
 // ---- Kein Zoom: Pinch- und Doppeltipp-Zoom unterbinden (iOS ignoriert user-scalable=no).
