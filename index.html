@@ -156,6 +156,11 @@ h1 .tom{font-size:.45em;line-height:1.1;color:#ffd9a0}
 
 .end{position:absolute;inset:0;z-index:20;display:none;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 60% at 50% 30%,#8e1a29,#4a0a14 70%);padding:calc(10px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));text-align:center}
 .end.on{display:block;animation:fade .5s}
+/* Verloren: erst groß das Bild, dann fliegt es an seinen Platz und der Rest blendet ein */
+.endin>*{transition:opacity .6s ease}
+.end.reveal .endin>*:not(.eImg){opacity:0;pointer-events:none}
+.eImg.hold{visibility:hidden}
+.flyimg{position:fixed;z-index:30;pointer-events:none;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35));will-change:transform,opacity}
 @keyframes fade{from{opacity:0}}
 .endin{max-width:30em;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 .end h2{font:400 clamp(30px,8.6vw,42px)/1.05 var(--title);color:var(--gold);margin:0;text-shadow:0 3px 0 rgba(0,0,0,.3)}
@@ -685,8 +690,22 @@ function end(won,left){
   $('#eS').textContent=won
     ?`Geschafft, mit ${left} Sekunden Reserve${rec?' und neuem Rekord':''}! Der Baum ist geschmückt, das Fest kann beginnen.`
     :'Die Zeit ist um, der Baum steht noch im Dunkeln. Versuch es gleich nochmal!';
-  countUp($('#eP'),S.score);
-  lbShow();endEl.scrollTop=0;endEl.classList.add('on');
+  lbShow();endEl.scrollTop=0;
+  if(won||matchMedia('(prefers-reduced-motion: reduce)').matches){endEl.classList.add('on');countUp($('#eP'),S.score);return}
+  // Verloren: Bild zuerst groß in der Mitte zeigen, dann an seinen Platz fliegen lassen, danach Text und Punkte einblenden
+  $('#eP').textContent='0';endEl.classList.add('reveal','on');ei.classList.add('hold');
+  const id=S.id,go=()=>{
+    if(S.id!==id)return;
+    const r=ei.getBoundingClientRect(),ratio=(ei.naturalWidth||900)/(ei.naturalHeight||1121);
+    const cw=Math.min(r.width,r.height*ratio),bw=Math.min(innerWidth*.92,innerHeight*.62*ratio),sc=bw/cw;
+    const dx=innerWidth/2-(r.left+r.width/2),dy=innerHeight*.47-(r.top+r.height/2);
+    const f=document.createElement('img');f.className='flyimg';f.src=ei.src;f.alt='';
+    f.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.body.appendChild(f);
+    const big=`translate(${dx}px,${dy}px) scale(${sc})`;
+    const an=f.animate([{transform:big+' scale(.8)',opacity:0},{offset:.14,transform:big,opacity:1,easing:'linear'},{offset:.5,transform:big,opacity:1,easing:'cubic-bezier(.55,0,.25,1)'},{transform:'none',opacity:1}],{duration:3000,fill:'forwards'});
+    an.onfinish=()=>{f.remove();if(S.id!==id)return;ei.classList.remove('hold');endEl.classList.remove('reveal');countUp($('#eP'),S.score)};
+  };
+  (ei.decode?ei.decode():Promise.resolve()).catch(()=>{}).then(()=>requestAnimationFrame(go));
 }
 // ---- Bestenliste (Supabase) ----
 // url: Projekt-URL (https://xxxx.supabase.co), key: "Publishable key" bzw. "anon public" Key.
@@ -743,7 +762,7 @@ function countUp(el,to){const t0=performance.now(),d=1100;el.textContent='0';(fu
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);if(id!=='game')run=false}
 function start(){
   track('start');
-  new Image().src='img/endbild.webp';new Image().src='img/endbild-desaster.webp';audioInit();show('game');endEl.classList.remove('on');
+  new Image().src='img/endbild.webp';new Image().src='img/endbild-desaster.webp';audioInit();show('game');endEl.classList.remove('on','reveal');$('.eImg').classList.remove('hold');document.querySelectorAll('.flyimg').forEach(n=>n.remove());
   stage.querySelectorAll('.animal,.shard,.fall,.ghost,.pop,.spz,.spark').forEach(n=>n.remove());
   P.clear();broom.style.display='none';hissOff();ext.style.display='none';giver.className='giver';gF.innerHTML='';
   S={id:Math.random(),t:TIME,e:0,score:0,balls:Array(8).fill(null),tinsel:[0,0,0],lights:[0,0],shards:[],animals:[],spawnIn:6,kind:Math.random()<.5?'cat':'dog',shoo:0,swept:0,broken:0,plugged:false,fire:null,dead:[],fires:0,state:'play',hint:'',ls:-1,lsc:-1};
@@ -758,7 +777,7 @@ $('#again').addEventListener('click',start);
 $('#toIntro').addEventListener('click',()=>{musicStop(.3);show('intro');$('#intro').scrollTop=0});
 
 // ---- Version (zur Kontrolle, bei jeder Änderung hochzählen) ----
-const VERSION='1.14';$('#ver').textContent='Version '+VERSION;
+const VERSION='1.15';$('#ver').textContent='Version '+VERSION;
 track('aufruf');
 
 // ---- Kein Zoom: Pinch- und Doppeltipp-Zoom unterbinden (iOS ignoriert user-scalable=no).
