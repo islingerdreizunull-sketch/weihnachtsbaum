@@ -81,3 +81,65 @@ $$;
 
 revoke all on function public.visit_stats() from public;
 grant execute on function public.visit_stats() to anon;
+
+
+-- =====================================================================
+-- Pushover-Benachrichtigung bei neuem Bestenlisten-Eintrag (optional)
+-- 1) Diesen Abschnitt einmal ausführen.
+-- 2) Danach SEPARAT (nicht ins Repo!) die eigenen Schlüssel eintragen:
+--      insert into private.pushover (token, user_key) values ('API-TOKEN', 'USER-KEY');
+--    Ändern:  update private.pushover set token = '...', user_key = '...';
+--    Pausieren/Abschalten: delete from private.pushover;
+-- Die Schlüssel liegen im Schema "private", das von außen (über die API) nicht erreichbar ist.
+-- =====================================================================
+
+create extension if not exists pg_net with schema extensions;
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table if not exists private.pushover (
+  token    text not null,
+  user_key text not null
+);
+
+create or replace function public.notify_new_score()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  tok text;
+  usr text;
+  platz int;
+begin
+  select token, user_key into tok, usr from private.pushover limit 1;
+  if tok is null then
+    return new;            -- keine Schlüssel hinterlegt: keine Benachrichtigung
+  end if;
+  select count(*) + 1 into platz from public.scores where score > new.score;
+  perform net.http_post(
+    url     := 'https://api.pushover.net/1/messages.json',
+    body    := jsonb_build_object(
+                 'token',     tok,
+                 'user',      usr,
+                 'title',     'Weihnachts-Desaster: neuer Eintrag',
+                 'message',   format('%s – %s Punkte, Platz %s%s',
+                                     new.name, new.score, platz,
+                                     case when new.won then ' (gewonnen)' else ' (Zeit um)' end),
+                 'url',       'https://weihnachts-desaster.de/stats.html',
+                 'url_title', 'Stats ansehen'
+               ),
+    headers := '{"Content-Type": "application/json"}'::jsonb
+  );
+  return new;
+exception when others then
+  return new;              -- Benachrichtigung darf das Eintragen nie verhindern
+end;
+$$;
+
+drop trigger if exists scores_pushover on public.scores;
+create trigger scores_pushover
+  after insert on public.scores
+  for each row execute function public.notify_new_score();
