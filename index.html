@@ -504,7 +504,7 @@ function addShard(x,y,c){
 // Solange es brennt, geht der Stecker nicht rein. Danach brennen in Abständen weitere Birnen durch (FIRE_GAP).
 const FIRE_HP=.9,FIRE_PTS=25,FIRE_GAP=[8,13]; // Sekunden Sprühstoß auf der Flamme, Punkte fürs Löschen
 const NOZ=[7/60,7/120],SPRAY=[-.5,-.87]; // Düse im Löscher-Bild (Anteil von Breite/Höhe), Sprührichtung
-const FLAME='<circle cx="0" cy="-8" r="13" fill="#ffb347" opacity=".28"/><path class="fl1" d="M0 0C-8 0-10-6-7-12C-5-16-2-18-1-25C3-20 9-14 8-7C7-2 4 0 0 0Z" fill="#ff7a1a"/><path class="fl2" d="M0 0C-4 0-5-4-3-8C-2-10-1-12 0-16C2-11 4-8 4-4C4-1 2 0 0 0Z" fill="#ffd34d"/>';
+const FLAME='<circle cx="0" cy="-9" r="16" fill="#ffb347" opacity=".42"/><path class="fl1" d="M0 0C-8 0-10-6-7-12C-5-16-2-18-1-25C3-20 9-14 8-7C7-2 4 0 0 0Z" fill="#ff7a1a"/><path class="fl2" d="M0 0C-4 0-5-4-3-8C-2-10-1-12 0-16C2-11 4-8 4-4C4-1 2 0 0 0Z" fill="#ffd34d"/>';
 const giver=$('#giver'),ext=$('#ext'),gF=tree.querySelector('.gF');
 giver.innerHTML=ART.giver;ext.innerHTML=ART.ext;
 function newFire(i,tt){
@@ -531,7 +531,7 @@ function updateFire(dt){
   F.age+=dt;
   if(!F.offered&&F.age>.9){F.offered=1;offerExt();pop('Hier, nimm!',W*.8,H*.14)}
   if(F.hold){spray(F,dt);if(F.st==='out')return}
-  const sc=Math.min(1,F.age/.35)*(1.1+.6*Math.min(1,F.age/12))*(.3+.7*F.hp); // wächst langsam, schrumpft beim Löschen
+  const sc=1.1*Math.min(1,F.age/.35)*(1.1+.6*Math.min(1,F.age/12))*(.3+.7*F.hp); // 1.1 = Flamme 10 % größer // wächst langsam, schrumpft beim Löschen
   F.g.setAttribute('transform',`translate(${F.x} ${F.y}) scale(${sc.toFixed(3)})`);
 }
 function offerExt(){giver.classList.remove('empty');giver.classList.add('in','offer')}
@@ -792,7 +792,7 @@ $('#again').addEventListener('click',start);
 $('#toIntro').addEventListener('click',()=>{musicStop(.3);show('intro');$('#intro').scrollTop=0});
 
 // ---- Version (zur Kontrolle, bei jeder Änderung hochzählen) ----
-const VERSION='1.19';$('#ver').textContent='Version '+VERSION+(TEST?' · Testmodus '+TIME+' s':'');
+const VERSION='1.20';$('#ver').textContent='Version '+VERSION+(TEST?' · Testmodus '+TIME+' s':'');
 track('aufruf');
 
 // ---- Kein Zoom: Pinch- und Doppeltipp-Zoom unterbinden (iOS ignoriert user-scalable=no).
