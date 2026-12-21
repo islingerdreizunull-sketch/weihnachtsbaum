@@ -703,7 +703,7 @@ function end(won,left){
     const f=document.createElement('img');f.className='flyimg';f.src=ei.src;f.alt='';
     f.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.body.appendChild(f);
     const big=`translate(${dx}px,${dy}px) scale(${sc})`;
-    const an=f.animate([{transform:big+' scale(.8)',opacity:0},{offset:.12,transform:big,opacity:1,easing:'linear'},{offset:.7,transform:big,opacity:1,easing:'cubic-bezier(.55,0,.25,1)'},{transform:'none',opacity:1}],{duration:5000,fill:'forwards'});
+    const an=f.animate([{transform:big+' scale(.8)',opacity:0},{offset:.6/3.6,transform:big,opacity:1,easing:'linear'},{offset:2.1/3.6,transform:big,opacity:1,easing:'cubic-bezier(.55,0,.25,1)'},{transform:'none',opacity:1}],{duration:3600,fill:'forwards'});
     an.onfinish=()=>{f.remove();if(S.id!==id)return;ei.classList.remove('hold');endEl.classList.remove('reveal');countUp($('#eP'),S.score)};
   };
   (ei.decode?ei.decode():Promise.resolve()).catch(()=>{}).then(()=>requestAnimationFrame(go));
@@ -779,7 +779,7 @@ $('#again').addEventListener('click',start);
 $('#toIntro').addEventListener('click',()=>{musicStop(.3);show('intro');$('#intro').scrollTop=0});
 
 // ---- Version (zur Kontrolle, bei jeder Änderung hochzählen) ----
-const VERSION='1.17';$('#ver').textContent='Version '+VERSION+(TEST?' · Testmodus '+TIME+' s':'');
+const VERSION='1.18';$('#ver').textContent='Version '+VERSION+(TEST?' · Testmodus '+TIME+' s':'');
 track('aufruf');
 
 // ---- Kein Zoom: Pinch- und Doppeltipp-Zoom unterbinden (iOS ignoriert user-scalable=no).
